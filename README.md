@@ -1,0 +1,194 @@
+# 2D Platformer
+
+A 2D side-scrolling action platformer written in modern **C++20**, structured around a strict architectural boundary that completely decouples game logic from the **SDL3** platform, rendering, and audio APIs.
+
+---
+
+## Main Objectives
+
+1. **Complete Backend Decoupling (Enforced at Build Time)**
+   - Core gameplay, physics, collision detection, animation state, and map loading have **zero** dependencies on SDL3, `SDL3_image`, or `SDL3_mixer`.
+   - Isolation is enforced by CMake: `game_core` builds as a standalone static library linking only `glm`, without SDL include paths or asset directory macros.
+2. **Clean Modern C++20 Design**
+   - Uses `std::variant` + `std::visit` for type-safe entity data and double-dispatch collision resolution.
+   - Uses strict RAII wrappers (`std::unique_ptr` with custom deleters and init/quit guards) for exception-safe initialization and deterministic shutdown order.
+3. **Swappable & Testable Subsystems**
+   - Game logic communicates exclusively through abstract interfaces (`IPlatform`, `IRenderer`, `IAudio`), making it straightforward to add another backend or plug in a headless mock for automated tests.
+4. **Solid 2D Platformer Foundation**
+   - Multi-layer tilemaps (background, collision, characters, foreground), multi-layer parallax scrolling, sprite-sheet animations, object-pooled projectiles, enemy AI with hit-flash/death states, audio playback, and a live debug overlay.
+
+---
+
+## Architecture
+
+### Dependency Flow
+
+```mermaid
+flowchart TD
+    Main["src/main.cpp (Composition Root)"]
+    subgraph Core["game_core (Static Library — No SDL)"]
+        Game["Game::Game"]
+        Map["Game::Map"]
+        State["GameState / GameObject / AnimationLibrary"]
+        Ifaces["Interfaces: IPlatform, IRenderer, IAudio"]
+        Math["Pure Math & Types: RectF, Color, Event, Asset IDs"]
+    end
+    subgraph SDLBackend["Backend::SDL (Executable Target)"]
+        SDLPlat["SDLPlatform"]
+        SDLRend["SDLRenderer"]
+        SDLAud["SDLAudio"]
+        SDLLibs["SDL3 / SDL3_image / SDL3_mixer"]
+    end
+
+    Main --> Game
+    Main --> SDLPlat
+    Game --> Map
+    Game --> State
+    Game --> Ifaces
+    Game --> Math
+    SDLPlat -. implements .-> Ifaces
+    SDLRend -. implements .-> Ifaces
+    SDLAud -. implements .-> Ifaces
+    SDLPlat --> SDLRend
+    SDLPlat --> SDLAud
+    SDLPlat --> SDLLibs
+    SDLRend --> SDLLibs
+    SDLAud --> SDLLibs
+```
+
+### Key Architectural Decisions
+
+- **Dependency Inversion & Composition Root:** [src/main.cpp](src/main.cpp) is the only file that knows about both `Game::Game` and `Backend::SDL::SDLPlatform`. It constructs the SDL platform and injects it as `Game::IPlatform&` into `Game`.
+- **Subsystem Facade (`IPlatform`, `IRenderer`, `IAudio`):** Defined in [include/core/platform.h](include/core/platform.h). Assets are referenced exclusively via strongly-typed enum IDs (`TextureId`, `SoundId`, `MusicId`) rather than raw `SDL_Texture*` or `MIX_Audio*` pointers.
+- **Stateless Renderer & One-Way Data Flow:** The renderer knows nothing about `GameObject` or `GameState`. It accepts plain draw descriptors (`SpriteDrawParams` with `src`/`dst` rects, horizontal flip, and optional `ColorMod` tint). All simulation state—including animation stepping, hit-flash timers, and parallax scrolling—is updated inside `Game::update()`.
+- **Pure Core Utilities:**
+  - **Collision:** Pure floating-point AABB intersection via `RectF::intersect()` in [include/core/math.h](include/core/math.h).
+  - **Timing:** `std::chrono::steady_clock` in `Game::start()`, clamped to a `0.05s` maximum step to prevent physics tunneling during stalls or window drags.
+  - **Randomness:** `std::mt19937` for bullet spread variation.
+- **Variant-Based Entities & Double-Dispatch Collisions:** Each `GameObject` stores `ObjectData = std::variant<PlayerData, LevelData, EnemyData, BulletData>` ([include/core/gameObject.h](include/core/gameObject.h)). `Game::collisionResponse()` uses `std::visit` with an `overloaded` visitor to resolve `(Player, Level)`, `(Player, Enemy)`, `(Bullet, Level)`, `(Bullet, Enemy)`, and `(Enemy, *)` interactions cleanly.
+- **Deterministic RAII Lifecycle:** `SDLPlatform`, `SDLRenderer`, and `SDLAudio` declare RAII init guards and `std::unique_ptr` handles in strict member order so teardown always runs in reverse:
+  1. `SDL_Texture` / `MIX_Track` / `MIX_Audio`
+  2. `SDL_Renderer` / `MIX_Mixer`
+  3. `SDL_Window`
+  4. `MIX_Quit()` / `SDL_Quit()`
+
+---
+
+## Program Structure
+
+```text
+simple_game/
+├── CMakeLists.txt                     # Defines game_core (no SDL) + simple_game targets
+├── CMakePresets.json                  # Local debug configure/build preset
+├── data/                              # Sprites, tile sheets, parallax BGs, audio, and maps
+│   ├── audio/                         # Sound effects (.wav) and background music (.mp3)
+│   ├── bg/                            # 4 parallax background layers
+│   ├── maps/                          # Tiled map/tileset assets (.tmx, .tsx)
+│   └── tiles/                         # Environment tile sprites
+├── include/
+│   ├── core/                          # Platform-agnostic headers (game_core)
+│   │   ├── animation.h                # Animation timer & AnimationLibrary definitions
+│   │   ├── assetIds.h                 # TextureId, SoundId, MusicId enums
+│   │   ├── game.h                     # Game loop, simulation, physics, render orchestration
+│   │   ├── gameObject.h               # GameObject & std::variant ObjectData types
+│   │   ├── gameState.h                # World layers, tile lists, bullet pool, viewport
+│   │   ├── input.h                    # KeyInput, EventType, variant-backed Event
+│   │   ├── map.h                      # Tilemap grid & level population (Map::loadInto)
+│   │   ├── math.h                     # RectF (+ intersect), SizeF, Color, ColorMod
+│   │   ├── platform.h                 # IRenderer, IAudio, IPlatform abstract interfaces
+│   │   └── timer.h                    # Reusable countdown/interval timer
+│   └── backend/sdl/                   # SDL3 backend headers (simple_game only)
+│       ├── sdl_common.h               # SDL3 includes, RAII deleters, scancode/rect helpers
+│       ├── sdl_audio.h                # SDLAudio : IAudio (SDL3_mixer)
+│       ├── sdl_platform.h             # SDLPlatform : IPlatform (window, events, keyboard)
+│       └── sdl_renderer.h             # SDLRenderer : IRenderer (SDL3 + SDL3_image)
+└── src/
+    ├── main.cpp                       # Entry point & dependency injection
+    ├── core/
+    │   ├── game.cpp                   # Input, movement, shooting, AI, collision, rendering
+    │   └── map.cpp                    # Hardcoded map layout & entity instantiation
+    └── backend/sdl/
+        ├── sdl_audio.cpp              # Mixer setup, asset loading, sound/music playback
+        ├── sdl_platform.cpp           # SDL init guard, window, event loop, keyboard state
+        └── sdl_renderer.cpp           # VSync, logical 640x320 letterbox, texture cache
+```
+
+### Runtime Loop Overview
+
+1. **Initialize:** `main()` creates `SDLPlatform` (opens a 640×320 logical letterboxed window with VSync, loads textures and audio) and passes it to `Game`, which loads the map into `GameState`, caches sprite/background sizes, and starts looping background music.
+2. **Poll Events:** `Game::start()` drains `IPlatform::pollEvent()` each frame (`Quit`, `WindowResized`, `KeyDown`, `KeyUp`).
+3. **Update (`Game::iterate`):**
+   - Computes clamped `deltaTime` via `std::chrono::steady_clock`.
+   - Updates dynamic entities (player state machine, enemy shambling/damaged/dead states, active pooled bullets, gravity, velocity, AABB collisions, and grounded sensors) while skipping static level tiles and inactive bullets.
+   - Updates the camera viewport (`mapViewPort.x`) centered on the player and wraps parallax background layers bi-directionally.
+4. **Render (`Game::render`):** Clears the framebuffer and submits draw calls through `IRenderer` in back-to-front order: sky (`Bg1`) → parallax layers (`Bg4`–`Bg2`) → background tiles → level & character layers → active bullets → foreground tiles → optional debug hitboxes & status text → `present()`.
+
+---
+
+## Controls
+
+| Action                                       | Key(s)               |
+| :------------------------------------------- | :------------------- |
+| Move Left                                    | `A` or `Left Arrow`  |
+| Move Right                                   | `D` or `Right Arrow` |
+| Jump                                         | `Space`              |
+| Shoot                                        | `J`                  |
+| Toggle Fullscreen                            | `F`                  |
+| Toggle Debug Overlay (hitboxes & state info) | `Esc`                |
+| Quit                                         | Close Window         |
+
+---
+
+## Building & Running
+
+### Prerequisites
+
+- **C++20 compiler** (GCC, Clang, or MSVC)
+- **CMake >= 4.3**
+- **Git** (dependencies are automatically fetched via CMake `FetchContent` on first configure)
+- **Linux system libraries:** Wayland client/EGL/cursor libraries and PipeWire or ALSA audio libraries (X11 is disabled by default; see below to enable it)
+
+> **Fetched Dependencies:** `SDL3`, `SDL3_image`, `SDL3_mixer`, and `glm` (`1.0.1`) are pulled automatically by `CMakeLists.txt`. No manual library installation is required.
+
+### Configure & Build (Linux)
+
+```bash
+# Configure (Wayland enabled by default, X11 disabled)
+cmake -B build -DCMAKE_BUILD_TYPE=Debug
+
+# Build the game executable (and game_core)
+cmake --build build --target simple_game -j
+```
+
+#### Optional: Enable X11 Support on Linux
+
+If you are running on an X11 session instead of Wayland, override the `SDL_X11` option at configure time:
+
+```bash
+cmake -B build -DSDL_X11=ON -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --target simple_game -j
+```
+
+#### Optional: Build Only `game_core`
+
+To verify that core gameplay compiles completely independently of SDL:
+
+```bash
+cmake --build build --target game_core -j
+```
+
+### Run
+
+```bash
+./build/simple_game
+```
+
+> Note: `DATA_PATH` is configured in `CMakeLists.txt` to point to `${CMAKE_CURRENT_SOURCE_DIR}/data/`, so the executable can be launched from any working directory on the build machine.
+
+---
+
+## Credits
+
+- **Background Music:** _Retro Game Music Pack — Level 1_ by Juhani Junkala.
+- **Libraries:** [SDL3](https://github.com/libsdl-org/SDL), [SDL3_image](https://github.com/libsdl-org/SDL_image), [SDL3_mixer](https://github.com/libsdl-org/SDL_mixer), and [GLM](https://github.com/g-truc/glm).
+- **Initial Setup and assets:** [constref youtube channel](https://www.youtube.com/watch?v=Wu2g-N5Z78Y)
