@@ -102,23 +102,29 @@ simple_game/
 │       ├── sdl_audio.h                # SDLAudio : IAudio (SDL3_mixer)
 │       ├── sdl_platform.h             # SDLPlatform : IPlatform (window, events, keyboard)
 │       └── sdl_renderer.h             # SDLRenderer : IRenderer (SDL3 + SDL3_image)
-└── src/
-    ├── main.cpp                       # Entry point & dependency injection
-    ├── core/
-    │   ├── game.cpp                   # Input, movement, shooting, AI, collision, rendering
-    │   └── map.cpp                    # Hardcoded map layout & entity instantiation
-    └── backend/sdl/
-        ├── sdl_audio.cpp              # Mixer setup, asset loading, sound/music playback
-        ├── sdl_platform.cpp           # SDL init guard, window, event loop, keyboard state
-        └── sdl_renderer.cpp           # VSync, logical 640x320 letterbox, texture cache
+├── src/
+│   ├── main.cpp                       # Entry point & dependency injection
+│   ├── core/
+│   │   ├── game.cpp                   # Input, movement, shooting, AI, collision, rendering
+│   │   └── map.cpp                    # Hardcoded map layout & entity instantiation
+│   └── backend/sdl/
+│       ├── sdl_audio.cpp              # Mixer setup, asset loading, sound/music playback
+│       ├── sdl_platform.cpp           # SDL init guard, window, event loop, keyboard state
+│       └── sdl_renderer.cpp           # VSync, logical 640x320 letterbox, texture cache
+└── tests/                             # game_core_tests (doctest): links game_core only, no SDL
+    ├── mockPlatform.h                 # Headless MockPlatform / MockRenderer / MockAudio
+    ├── inputScript.h                  # Scripted 900-frame input session
+    ├── test_main.cpp                  # doctest entry point
+    ├── test_simulation.cpp            # Golden-master simulation test
+    └── golden/
+        └── simulation_baseline.txt    # Committed reference snapshots
 ```
 
 ### Runtime Loop Overview
 
 1. **Initialize:** `main()` creates `SDLPlatform` (opens a 640×320 logical letterboxed window with VSync, loads textures and audio) and passes it to `Game`, which loads the map into `GameState`, caches sprite/background sizes, and starts looping background music.
-2. **Poll Events:** `Game::start()` drains `IPlatform::pollEvent()` each frame (`Quit`, `WindowResized`, `KeyDown`, `KeyUp`).
+2. **Tick:** `Game::start()` computes `deltaTime` via `std::chrono::steady_clock` (clamped to `0.05s`) and calls `Game::tick(deltaTime)`, which drains `IPlatform::pollEvent()` (`Quit`, `WindowResized`, `KeyDown`, `KeyUp`) and then runs one update + render. Tests call `tick()` directly with a fixed step.
 3. **Update (`Game::iterate`):**
-   - Computes clamped `deltaTime` via `std::chrono::steady_clock`.
    - Updates dynamic entities (player state machine, enemy shambling/damaged/dead states, active pooled bullets, gravity, velocity, AABB collisions, and grounded sensors) while skipping static level tiles and inactive bullets.
    - Updates the camera viewport (`mapViewPort.x`) centered on the player and wraps parallax background layers bi-directionally.
 4. **Render (`Game::render`):** Clears the framebuffer and submits draw calls through `IRenderer` in back-to-front order: sky (`Bg1`) → parallax layers (`Bg4`–`Bg2`) → background tiles → level & character layers → active bullets → foreground tiles → optional debug hitboxes & status text → `present()`.
@@ -148,7 +154,7 @@ simple_game/
 - **Git** (dependencies are automatically fetched via CMake `FetchContent` on first configure)
 - **Linux system libraries:** Wayland client/EGL/cursor libraries and PipeWire or ALSA audio libraries (X11 is disabled by default; see below to enable it)
 
-> **Fetched Dependencies:** `SDL3`, `SDL3_image`, `SDL3_mixer`, and `glm` (`1.0.1`) are pulled automatically by `CMakeLists.txt`. No manual library installation is required.
+> **Fetched Dependencies:** `SDL3`, `SDL3_image`, `SDL3_mixer`, and `glm` (`1.0.1`) are pulled automatically by `CMakeLists.txt`, plus the header-only [doctest](https://github.com/doctest/doctest) (`v2.5.3`) when tests are enabled. No manual library installation is required.
 
 ### Configure & Build (Linux)
 
@@ -185,10 +191,45 @@ cmake --build build --target game_core -j
 
 > Note: `DATA_PATH` is configured in `CMakeLists.txt` to point to `${CMAKE_CURRENT_SOURCE_DIR}/data/`, so the executable can be launched from any working directory on the build machine.
 
+### Tests
+
+Unit tests live in `tests/` and build into `game_core_tests`, which links only `game_core` (no SDL, no window, no audio device). They drive the real `Game` through a headless mock platform. Tests are on by default; configure with `-DSIMPLE_GAME_TESTS=OFF` to skip fetching doctest and building them.
+
+```bash
+# Build and run all tests
+cmake --build build --target game_core_tests -j
+ctest --test-dir build --output-on-failure
+
+# Run the test binary directly (doctest options: --help, -tc=<test case filter>, -s for verbose)
+./build/game_core_tests
+./build/game_core_tests -tc="simulation*"
+```
+
+#### Golden simulation test
+
+`tests/test_simulation.cpp` plays a scripted 900-frame session (`tests/inputScript.h`) with a fixed RNG seed and a fixed 1/60 s step. It covers running, jumping, shooting, bullets hitting walls and enemies, and enemies being damaged and killed. Every 60 frames it records the player, every enemy, the live bullets and the sounds played, and compares the result **bit-exactly** with `tests/golden/simulation_baseline.txt`. Floats are written as hexadecimal, so any change in behaviour shows up.
+
+- A refactor that should not change gameplay must keep this test passing unchanged.
+- If a change is *meant* to alter gameplay, regenerate the baseline, review its diff, and explain it in the commit message:
+  ```bash
+  SIMPLE_GAME_UPDATE_GOLDEN=1 ./build/game_core_tests -tc="simulation*"
+  git diff tests/golden/
+  ```
+- The comparison assumes the Debug x86-64 builds used locally and in CI. Builds using FMA (for example `-march=native`) may round differently.
+
+### Formatting, Linting & CI
+
+```bash
+scripts/check_format.sh            # clang-format check of include/, src/ and tests/ (--fix to apply)
+scripts/run_clang_tidy.sh build    # clang-tidy over src/ using build/compile_commands.json
+```
+
+CI (`.github/workflows/ci.yml`) runs the format check, a GCC and a Clang Debug build with `-DSIMPLE_GAME_WERROR=ON` followed by `ctest`, and clang-tidy on every push and pull request to `main`.
+
 ---
 
 ## Credits
 
 - **Background Music:** _Retro Game Music Pack — Level 1_ by Juhani Junkala.
-- **Libraries:** [SDL3](https://github.com/libsdl-org/SDL), [SDL3_image](https://github.com/libsdl-org/SDL_image), [SDL3_mixer](https://github.com/libsdl-org/SDL_mixer), and [GLM](https://github.com/g-truc/glm).
+- **Libraries:** [SDL3](https://github.com/libsdl-org/SDL), [SDL3_image](https://github.com/libsdl-org/SDL_image), [SDL3_mixer](https://github.com/libsdl-org/SDL_mixer), [GLM](https://github.com/g-truc/glm), and [doctest](https://github.com/doctest/doctest) (tests).
 - **Initial Setup and assets:** [constref youtube channel](https://www.youtube.com/watch?v=Wu2g-N5Z78Y)
