@@ -107,15 +107,36 @@ void Resources::loadResources(SDL_Renderer &renderer)
 //     return *this;
 // }
 
-Resources::~Resources()
+void Resources::release()
 {
     for (SDL_Texture *tex : textures)
     {
-        SDL_DestroyTexture(tex);
+        if (tex)
+        {
+            SDL_DestroyTexture(tex);
+        }
     }
-    MIX_DestroyTrack(musicTrack);
+    textures.clear();
+
+    if (musicTrack)
+    {
+        MIX_DestroyTrack(musicTrack);
+        musicTrack = nullptr;
+    }
     for (MIX_Audio *sound : audio)
     {
-        MIX_DestroyAudio(sound);
+        if (sound)
+        {
+            MIX_DestroyAudio(sound);
+        }
+    }
+    audio.clear();
+
+    if (mixer)
+    {
+        MIX_DestroyMixer(mixer);
+        mixer = nullptr;
     }
 }
+
+Resources::~Resources() { release(); }

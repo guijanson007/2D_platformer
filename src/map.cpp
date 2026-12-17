@@ -1,6 +1,10 @@
 #include "map.h"
 #include "platform.h"
 
+#include <cassert>
+#include <cstring>
+#include <utility>
+
 namespace Game
 {
 Map::Map(const int width, const int height, const int tileSize)
@@ -47,10 +51,10 @@ Map::Map(const int width, const int height, const int tileSize)
     memcpy(mBackgroundMap, tempBackgroundMap, sizeof(tempBackgroundMap));
 }
 
-GameObject Map::createObject(int row, int col, TextureId tex, ObjectType type)
+GameObject Map::createObject(int row, int col, TextureId tex, ObjectData data)
 {
     GameObject o;
-    o.type = type;
+    o.data = std::move(data);
     o.position =
         glm::vec2(col * mTileSize, mHeight - (MAP_ROWS - row) * mTileSize);
     o.texture = tex;
@@ -72,24 +76,23 @@ void Map::renderMap(std::shared_ptr<GameState> gs,
                 {
                     case 1: // Ground
                     {
-                        GameObject ground = createObject(
-                            r, c, TextureId::Ground, ObjectType::level);
+                        GameObject ground =
+                            createObject(r, c, TextureId::Ground, LevelData{});
 
                         gs->layers[LAYER_IDX_LEVEL].push_back(ground);
                         break;
                     }
                     case 2: // Panel
                     {
-                        GameObject panel = createObject(r, c, TextureId::Panel,
-                                                        ObjectType::level);
+                        GameObject panel =
+                            createObject(r, c, TextureId::Panel, LevelData{});
                         gs->layers[LAYER_IDX_LEVEL].push_back(panel);
                         break;
                     }
                     case 3: // Enemy
                     {
-                        GameObject enemy = createObject(r, c, TextureId::Enemy,
-                                                        ObjectType::enemy);
-                        enemy.data.enemy = EnemyData();
+                        GameObject enemy =
+                            createObject(r, c, TextureId::Enemy, EnemyData{});
                         enemy.currentAnimation = res->ANIM_ENEMY;
                         enemy.animations = res->enemyAnims;
                         enemy.collider = RectF(10, 4, 12, 28);
@@ -101,11 +104,7 @@ void Map::renderMap(std::shared_ptr<GameState> gs,
                     case 4: // Player
                     {
                         GameObject player = createObject(
-                            r, c, TextureId::PlayerIdle, ObjectType::player);
-                        player.position =
-                            glm::vec2(c * mTileSize,
-                                      mHeight - (MAP_ROWS - r) * mTileSize);
-                        player.data.player = PlayerData();
+                            r, c, TextureId::PlayerIdle, PlayerData{});
                         player.animations = res->playerAnims;
                         player.currentAnimation = res->ANIM_PLAYER_IDLE;
                         player.acceleration = glm::vec2(300, 0);
@@ -114,20 +113,22 @@ void Map::renderMap(std::shared_ptr<GameState> gs,
                         player.collider = RectF(11, 6, 10, 26);
                         gs->layers[LAYER_IDX_CHARACTER].push_back(player);
                         gs->playerIndex =
-                            gs->layers[LAYER_IDX_CHARACTER].size() - 1;
+                            static_cast<int>(
+                                gs->layers[LAYER_IDX_CHARACTER].size()) -
+                            1;
                         break;
                     }
                     case 5: // grass
                     {
-                        GameObject grass = createObject(r, c, TextureId::Grass,
-                                                        ObjectType::level);
+                        GameObject grass =
+                            createObject(r, c, TextureId::Grass, LevelData{});
                         gs->foregroundTiles.push_back(grass);
                         break;
                     }
                     case 6: // brick
                     {
-                        GameObject brick = createObject(r, c, TextureId::Brick,
-                                                        ObjectType::level);
+                        GameObject brick =
+                            createObject(r, c, TextureId::Brick, LevelData{});
                         gs->backgroundTiles.push_back(brick);
                         break;
                     }
@@ -141,4 +142,4 @@ void Map::renderMap(std::shared_ptr<GameState> gs,
 
     assert(gs->playerIndex != -1);
 }
-}; // namespace Game
+} // namespace Game

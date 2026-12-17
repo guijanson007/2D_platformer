@@ -4,19 +4,27 @@
 #include "platform.h"
 
 #include <format>
+#include <stdexcept>
+#include <utility>
 
 namespace SDL
 {
 
-SDL::SDL(Resources *resources, Game::GameState *gameState)
+SDL::SDL(std::shared_ptr<Resources> resources,
+         std::shared_ptr<Game::GameState> gameState)
     : mRenderer(nullptr, SDL_DestroyRenderer),
-      mKeys(SDL_GetKeyboardState(nullptr)),
-      mResources(resources),
-      mGameState(gameState),
-      mWindow(std::make_unique<Window>())
+      mResources(std::move(resources)),
+      mWindow(std::make_unique<Window>()),
+      mGameState(std::move(gameState)),
+      mKeys(nullptr)
 {
     if (!SDL_Init(SDL_INIT_VIDEO))
-        throw "Error initializing SDL";
+    {
+        throw std::runtime_error(
+            std::format("Error initializing SDL: {}", SDL_GetError()));
+    }
+
+    mKeys = SDL_GetKeyboardState(nullptr);
 
     // temporary raw pointers to interface with SDL
     SDL_Window *rawWindow = nullptr;
@@ -33,10 +41,12 @@ SDL::SDL(Resources *resources, Game::GameState *gameState)
 
     if (!rawWindow || !rawRenderer)
     {
-        throw "Error creating Window and Renderer.";
+        SDL_Quit();
+        throw std::runtime_error(std::format(
+            "Error creating Window and Renderer: {}", SDL_GetError()));
     }
 
-    // initialize uniquer ptrs from raw pointers
+    // initialize unique ptrs from raw pointers
     mWindow->sdlWindow.reset(rawWindow);
     mRenderer.reset(rawRenderer);
 
@@ -45,7 +55,11 @@ SDL::SDL(Resources *resources, Game::GameState *gameState)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ERROR",
                                  "Error enabling VSync.",
                                  mWindow->sdlWindow.get());
-        throw "Error enabling VSync";
+        mRenderer.reset();
+        mWindow.reset();
+        SDL_Quit();
+        throw std::runtime_error(
+            std::format("Error enabling VSync: {}", SDL_GetError()));
     }
 
     // initialize SDL_mixer and create its SDL3 audio device
@@ -54,7 +68,11 @@ SDL::SDL(Resources *resources, Game::GameState *gameState)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error",
                                  "Error initializing SDL_mixer",
                                  mWindow->sdlWindow.get());
-        throw "Error initializing SDL_mixer";
+        mRenderer.reset();
+        mWindow.reset();
+        SDL_Quit();
+        throw std::runtime_error(
+            std::format("Error initializing SDL_mixer: {}", SDL_GetError()));
     }
     mResources->mixer =
         MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
@@ -64,7 +82,11 @@ SDL::SDL(Resources *resources, Game::GameState *gameState)
                                  "Error creating audio device",
                                  mWindow->sdlWindow.get());
         MIX_Quit();
-        throw "Error creating audio device";
+        mRenderer.reset();
+        mWindow.reset();
+        SDL_Quit();
+        throw std::runtime_error(
+            std::format("Error creating audio device: {}", SDL_GetError()));
     }
     MIX_SetMixerGain(mResources->mixer, 0.05f);
 
@@ -79,35 +101,50 @@ SDL::SDL(Resources *resources, Game::GameState *gameState)
     MIX_PlayTrack(mResources->musicTrack, 0);
 }
 
+SDL::~SDL()
+{
+    if (mResources)
+    {
+        mResources->release();
+    }
+    mRenderer.reset();
+    mWindow.reset();
+    MIX_Quit();
+    SDL_Quit();
+}
+
 Event SDL::pollEvent()
 {
     SDL_Event sdlEvent;
-    SDL_PollEvent(&sdlEvent);
-
-    Event event;
-
-    switch (sdlEvent.type)
+    while (SDL_PollEvent(&sdlEvent))
     {
-        case SDL_EVENT_QUIT:
-            event.type = EventType::Quit;
-            break;
-        case SDL_EVENT_WINDOW_RESIZED:
-            event.type = EventType::WindowResized;
-            event.window.first = sdlEvent.window.data1;
-            event.window.second = sdlEvent.window.data2;
-            break;
-        case SDL_EVENT_KEY_DOWN:
-            event.type = EventType::KeyDown;
-            event.key.scancode = keyInputFromSDLScancode(sdlEvent.key.scancode);
-            break;
-        case SDL_EVENT_KEY_UP:
-            event.type = EventType::KeyUp;
-            event.key.scancode = keyInputFromSDLScancode(sdlEvent.key.scancode);
-            break;
-        default:
-            event.type = EventType::NoEvent;
+        Event event;
+
+        switch (sdlEvent.type)
+        {
+            case SDL_EVENT_QUIT:
+                event.type = EventType::Quit;
+                return event;
+            case SDL_EVENT_WINDOW_RESIZED:
+                event.type = EventType::WindowResized;
+                event.window.first = sdlEvent.window.data1;
+                event.window.second = sdlEvent.window.data2;
+                return event;
+            case SDL_EVENT_KEY_DOWN:
+                event.type = EventType::KeyDown;
+                event.key.scancode =
+                    keyInputFromSDLScancode(sdlEvent.key.scancode);
+                return event;
+            case SDL_EVENT_KEY_UP:
+                event.type = EventType::KeyUp;
+                event.key.scancode =
+                    keyInputFromSDLScancode(sdlEvent.key.scancode);
+                return event;
+            default:
+                continue;
+        }
     }
-    return event;
+    return Event{};
 }
 
 void SDL::drawParalaxBackground(TextureId texture, float xVelocity,

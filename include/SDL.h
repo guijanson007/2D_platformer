@@ -70,8 +70,9 @@ std::optional<RectF> getRectIntersectionFloat(const RectF &a, const RectF &b);
 class SDL //: public Platform
 {
   public:
-    SDL(Resources *resources, Game::GameState *gameState);
-    ~SDL() = default;
+    SDL(std::shared_ptr<Resources> resources,
+        std::shared_ptr<Game::GameState> gameState);
+    ~SDL();
 
     Event pollEvent();
 

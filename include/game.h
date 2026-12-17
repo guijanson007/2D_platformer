@@ -22,7 +22,7 @@ class Game
         : mGameState(std::make_shared<GameState>()),
           mResources(std::make_shared<Resources>()),
           mMap(SCREEN_WIDTH, SCREEN_HEIGHT, TILE_SIZE),
-          mSDL(mResources.get(), mGameState.get())
+          mSDL(mResources, mGameState)
     {
         mGameState->initializeViewPort(SCREEN_WIDTH, SCREEN_HEIGHT);
         mMap.renderMap(mGameState, mResources);
@@ -39,6 +39,7 @@ class Game
     std::vector<GameObject> mGameObjects;
     Map mMap;
     SDL::SDL mSDL;
+    bool mRunning{true};
 
     void iterate();
     void update(GameObject &obj, float deltaTime);

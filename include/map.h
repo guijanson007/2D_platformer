@@ -28,6 +28,7 @@ class Map
                         [MAP_COLS]; // 2D array of foreground tile indices
     short mBackgroundMap[MAP_ROWS]
                         [MAP_COLS]; // 2D array of background tile indices
-    GameObject createObject(int row, int col, TextureId tex, ObjectType type);
+    GameObject createObject(int row, int col, TextureId tex,
+                            ObjectData data = LevelData{});
 };
 } // namespace Game

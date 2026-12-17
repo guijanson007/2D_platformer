@@ -19,7 +19,7 @@ void Game::pushLayer(const std::vector<GameObject> &layer, size_t layerIndex)
 void Game::start()
 {
     // Main game loop
-    while (true)
+    while (mRunning)
     {
         Event event;
         while ((event = mSDL.pollEvent()).type != EventType::NoEvent)
@@ -27,7 +27,10 @@ void Game::start()
             handleEvent(event);
         }
 
-        iterate();
+        if (mRunning)
+        {
+            iterate();
+        }
     }
 }
 
@@ -36,7 +39,8 @@ void Game::handleEvent(const Event &event)
     switch (event.type)
     {
         case EventType::Quit:
-            exit(EXIT_SUCCESS);
+            mRunning = false;
+            break;
         case EventType::WindowResized:
             mSDL.updateWindowSize(event.window.first, event.window.second);
             break;
