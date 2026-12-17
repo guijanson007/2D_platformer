@@ -3,37 +3,26 @@ cmake_minimum_required(VERSION 4.3)
 project(simple_game LANGUAGES CXX)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-#set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-
-# This is for wayland support on Linux
-set(SDL_X11 OFF CACHE BOOL "" FORCE)
+# Default to Wayland on Linux; can be overridden with -DSDL_X11=ON
+option(SDL_X11 "Enable SDL X11 video driver" OFF)
 
 # Disable image formats we don't need to reduce build time and dependencies
 set(SDLIMAGE_AVIF OFF CACHE BOOL "" FORCE)
 set(SDLIMAGE_JXL OFF CACHE BOOL "" FORCE)
 set(SDLIMAGE_WEBP OFF CACHE BOOL "" FORCE)
 
-
-# find_package(SDL3 REQUIRED)
-# find_package(SDL3_image REQUIRED)
-# find_package(SDL3_mixer REQUIRED)
-# find_package(glm REQUIRED)
-
 include(FetchContent)
 
-# Pre-configure options before making them available.
-# This prevents the dependencies from building their own tests/examples,
-# which drastically reduces your compilation time.
+# Disable dependency tests/examples to keep builds fast
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLM_TEST_ENABLE OFF CACHE BOOL "" FORCE)
-
 
 FetchContent_Declare(
     SDL3
@@ -59,33 +48,45 @@ FetchContent_Declare(
     GIT_TAG        1.0.1
 )
 
-FetchContent_Declare(
-    glm
-    GIT_REPOSITORY https://github.com/g-truc/glm.git
-    GIT_TAG        1.0.1
-)
-
-# Downloads the repos (if not already downloaded) and calls add_subdirectory on them
 FetchContent_MakeAvailable(SDL3 SDL3_image SDL3_mixer glm)
 
-file(GLOB_RECURSE SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
-
-add_executable(simple_game ${SOURCES})
-
-target_compile_definitions(
-  "${CMAKE_PROJECT_NAME}"
-  PUBLIC DATA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/"
+# Core gameplay library: intentionally has NO dependency on SDL
+add_library(game_core STATIC
+    src/core/game.cpp
+    src/core/map.cpp
 )
 
-target_include_directories(
-  simple_game PUBLIC
-  "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+target_include_directories(game_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
 
-target_link_libraries(
-  simple_game PRIVATE
+target_link_libraries(game_core PUBLIC
+    glm::glm
+)
+
+# Application executable: composes game_core with the SDL3 backend
+add_executable(simple_game
+    src/main.cpp
+    src/backend/sdl/sdl_audio.cpp
+    src/backend/sdl/sdl_platform.cpp
+    src/backend/sdl/sdl_renderer.cpp
+)
+
+target_compile_definitions(simple_game PRIVATE
+    DATA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/"
+)
+
+target_link_libraries(simple_game PRIVATE
+    game_core
     SDL3::SDL3
     SDL3_image::SDL3_image
     SDL3_mixer::SDL3_mixer
-    glm::glm
 )
+
+if (MSVC)
+    target_compile_options(game_core PRIVATE /W4)
+    target_compile_options(simple_game PRIVATE /W4)
+else()
+    target_compile_options(game_core PRIVATE -Wall -Wextra)
+    target_compile_options(simple_game PRIVATE -Wall -Wextra)
+endif()
