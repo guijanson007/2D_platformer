@@ -1,0 +1,138 @@
+# Build, formatting, and static analysis checks on every push and pull request to main.
+#
+# Jobs:
+#   format               clang-format-18 check across all headers and sources (scripts/check_format.sh).
+#   build (gcc, clang)   Debug build of game_core (verifying SDL decoupling) and simple_game with
+#                        SIMPLE_GAME_WERROR=ON so any warning in project code fails CI.
+#   tidy                 clang-tidy-18 over every project TU (scripts/run_clang_tidy.sh); any
+#                        finding fails the job. Local clang-tidy 22 is a superset: run it before pushing.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # cmake_minimum_required(VERSION 4.3): pin it instead of trusting the runner image.
+  CMAKE_VERSION: "4.3.4"
+
+jobs:
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    env:
+      CLANG_FORMAT: clang-format-18
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install clang-format 18
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-format-18
+
+      - name: Check formatting
+        run: scripts/check_format.sh
+
+  build:
+    name: build (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cxx: g++
+          - compiler: clang
+            cxx: clang++
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install CMake ${{ env.CMAKE_VERSION }}
+        run: pipx install "cmake==${CMAKE_VERSION}"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            ninja-build \
+            pkg-config \
+            libasound2-dev \
+            libpipewire-0.3-dev \
+            libwayland-dev \
+            libxkbcommon-dev \
+            wayland-protocols \
+            libegl-dev \
+            libgl-dev \
+            libdecor-0-dev \
+            libdbus-1-dev
+
+      - name: Tool versions
+        run: |
+          cmake --version
+          "$CXX" --version
+          uname -r
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSIMPLE_GAME_WERROR=ON
+
+      - name: Build game_core (verify SDL decoupling)
+        run: cmake --build build --target game_core --parallel
+
+      - name: Build simple_game
+        run: cmake --build build --target simple_game --parallel
+
+  tidy:
+    name: clang-tidy
+    runs-on: ubuntu-24.04
+    env:
+      CXX: clang++
+      RUN_CLANG_TIDY: run-clang-tidy-18
+      CLANG_TIDY: clang-tidy-18
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install CMake ${{ env.CMAKE_VERSION }}
+        run: pipx install "cmake==${CMAKE_VERSION}"
+
+      - name: Install clang-tidy 18 and configure dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            clang-tidy-18 \
+            ninja-build \
+            pkg-config \
+            libasound2-dev \
+            libpipewire-0.3-dev \
+            libwayland-dev \
+            libxkbcommon-dev \
+            wayland-protocols \
+            libegl-dev \
+            libgl-dev \
+            libdecor-0-dev \
+            libdbus-1-dev
+
+      - name: Tool versions
+        run: |
+          cmake --version
+          "$CXX" --version
+          "$CLANG_TIDY" --version
+
+      # Configure only: clang-tidy needs compile_commands.json and FetchContent/generated SDL headers,
+      # not compiled object files.
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: clang-tidy
+        run: scripts/run_clang_tidy.sh build
