@@ -1,16 +1,29 @@
 #pragma once
 
+namespace Game
+{
 class Timer
 {
   private:
-    float m_length, m_time;
+    float m_length;
+    float m_time;
     bool m_timeout;
 
   public:
-    Timer(float length) : m_length(length), m_time(0), m_timeout(false) {}
+    explicit Timer(float length)
+        : m_length(length),
+          m_time(0.0f),
+          m_timeout(false)
+    {
+    }
 
     bool step(float deltaTime)
     {
+        if (m_length <= 0.0f)
+        {
+            return false;
+        }
+
         m_time += deltaTime;
         if (m_time >= m_length)
         {
@@ -24,5 +37,10 @@ class Timer
     [[nodiscard]] bool isTimeout() const { return m_timeout; }
     [[nodiscard]] float getTime() const { return m_time; }
     [[nodiscard]] float getLength() const { return m_length; }
-    void reset() { m_time = 0, m_timeout = false; }
+    void reset()
+    {
+        m_time = 0.0f;
+        m_timeout = false;
+    }
 };
+} // namespace Game
