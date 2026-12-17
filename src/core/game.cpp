@@ -1,5 +1,6 @@
 #include "core/game.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <format>
@@ -53,9 +54,11 @@ void Game::start()
             break;
         }
 
+        constexpr float MAX_DELTA_TIME = 0.05f;
         const auto current = Clock::now();
-        const float deltaTime =
+        const float rawDeltaTime =
             std::chrono::duration<float>(current - previous).count();
+        const float deltaTime = std::min(rawDeltaTime, MAX_DELTA_TIME);
         previous = current;
 
         iterate(deltaTime);
@@ -104,9 +107,16 @@ void Game::updateParallax(float xVelocity, float &scrollPos, float scrollFactor,
                           float texWidth, float deltaTime)
 {
     scrollPos -= xVelocity * scrollFactor * deltaTime;
-    if (texWidth > 0.0f && scrollPos <= -texWidth)
+    if (texWidth > 0.0f)
     {
-        scrollPos = 0.0f;
+        while (scrollPos <= -texWidth)
+        {
+            scrollPos += texWidth;
+        }
+        while (scrollPos > 0.0f)
+        {
+            scrollPos -= texWidth;
+        }
     }
 }
 
@@ -121,13 +131,12 @@ void Game::iterate(float deltaTime)
         }
     }
 
-    // update bullets
+    // update active bullets
     for (GameObject &bullet : mGameState.bullets)
     {
-        update(bullet, deltaTime);
-        if (bullet.currentAnimation != -1)
+        if (std::get<BulletData>(bullet.data).state != BulletState::inactive)
         {
-            bullet.animations[bullet.currentAnimation].step(deltaTime);
+            update(bullet, deltaTime);
         }
     }
 
@@ -241,7 +250,8 @@ void Game::renderObject(IRenderer &renderer, const GameObject &obj, float width,
     {
         const RectF hitbox{
             obj.position.x + obj.collider.x - mGameState.mapViewPort.x,
-            obj.position.y + obj.collider.y, obj.collider.w, obj.collider.h};
+            obj.position.y + obj.collider.y - mGameState.mapViewPort.y,
+            obj.collider.w, obj.collider.h};
         renderer.drawFilledRect(hitbox, Color{255, 0, 0, 150});
     }
 }
@@ -272,6 +282,11 @@ void Game::handleKeyInput(KeyInput key, bool keyDown, GameObject &obj)
 
 void Game::update(GameObject &obj, float deltaTime)
 {
+    if (std::holds_alternative<LevelData>(obj.data))
+    {
+        return;
+    }
+
     // update flash timer (previously mutated inside renderer)
     if (obj.shouldFlash && obj.flashTimer.step(deltaTime))
     {
@@ -311,7 +326,7 @@ void Game::update(GameObject &obj, float deltaTime)
         {
             if (mPlatform.isKeyPressed(KeyInput::Shoot))
             {
-                obj.texture = TextureId::PlayerShoot;
+                obj.texture = shootTex;
                 obj.currentAnimation = shootAnimIndex;
 
                 if (weaponTimer.isTimeout())
@@ -529,7 +544,7 @@ void Game::update(GameObject &obj, float deltaTime)
             {
                 checkCollision(obj, objB, deltaTime);
 
-                if (std::holds_alternative<LevelData>(objB.data))
+                if (obj.dynamic && std::holds_alternative<LevelData>(objB.data))
                 {
                     const float feetY =
                         obj.position.y + obj.collider.y + obj.collider.h;
@@ -551,7 +566,7 @@ void Game::update(GameObject &obj, float deltaTime)
         }
     }
 
-    if (obj.grounded != foundGround)
+    if (obj.dynamic && obj.grounded != foundGround)
     {
         obj.grounded = foundGround;
         auto *player = std::get_if<PlayerData>(&obj.data);
