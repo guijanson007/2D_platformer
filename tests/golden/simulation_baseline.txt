@@ -1,0 +1,240 @@
+frame 60
+  player pos=(1p+6,1p+8) vel=(0p+0,0p+0) dir=1p+0 grounded=true state=0
+  enemy pos=(1.cp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.cp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=0
+  sounds shoot=0 hit=0 enemyHit=0
+frame 120
+  player pos=(1.16p+7,1p+8) vel=(0p+0,0p+0) dir=1p+0 grounded=true state=1
+  enemy pos=(1.cp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.beb334p+7,1.cp+7) vel=(-1.8p+2,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=0
+  sounds shoot=0 hit=0 enemyHit=0
+frame 180
+  player pos=(1.2f8p+7,1.b4b8e4p+7) vel=(1.540002p+6,1.4d5554p+5) dir=1p+0 grounded=false state=1
+  enemy pos=(1.b93bbcp+7,1.88p+7) vel=(-1.cp+3,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=0
+  sounds shoot=0 hit=0 enemyHit=0
+frame 240
+  player pos=(1.56p+7,1.c00002p+7) vel=(0p+0,0p+0) dir=1p+0 grounded=true state=0
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=1 (1.a2p+7,1.da2aacp+7)
+  sounds shoot=7 hit=7 enemyHit=0
+frame 300
+  player pos=(1.56p+7,1.c00002p+7) vel=(0p+0,0p+0) dir=1p+0 grounded=true state=0
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=1 (1.a2p+7,1.da3336p+7)
+  sounds shoot=17 hit=17 enemyHit=0
+frame 360
+  player pos=(1.56p+7,1.c00002p+7) vel=(0p+0,0p+0) dir=1p+0 grounded=true state=0
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=1 (1.a2p+7,1.e96668p+7)
+  sounds shoot=27 hit=27 enemyHit=0
+frame 420
+  player pos=(1.56p+7,1.c00002p+7) vel=(0p+0,0p+0) dir=1p+0 grounded=true state=0
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=1 (1.a2p+7,1.e9d558p+7)
+  sounds shoot=37 hit=37 enemyHit=0
+frame 480
+  player pos=(1.5b5552p+6,1p+8) vel=(-1.9p+6,0p+0) dir=-1p+0 grounded=true state=1
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=3 (-1.7a555ep+7,1.e4998cp+7) (-1.02555cp+7,1.f2e67ap+7) (-1.14aab8p+6,1.ff9998p+7)
+  sounds shoot=42 hit=37 enemyHit=0
+frame 540
+  player pos=(1.e75544p+6,1p+8) vel=(1.9p+6,0p+0) dir=1p+0 grounded=true state=1
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=2 (1.38p+7,1.106efp+8) (1.4cfffap+7,1.14e668p+8)
+  sounds shoot=49 hit=44 enemyHit=0
+frame 600
+  player pos=(1.1dfffcp+7,1.c00002p+7) vel=(0p+0,0p+0) dir=1p+0 grounded=true state=0
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=2 (1.78p+7,1.e02226p+7) (1.78p+7,1.e1dddep+7)
+  sounds shoot=59 hit=54 enemyHit=0
+frame 660
+  player pos=(1.56p+7,1.8c9c74p+7) vel=(0p+0,-1.d2aab4p+6) dir=1p+0 grounded=false state=2
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=0
+  sounds shoot=59 hit=54 enemyHit=0
+frame 720
+  player pos=(1.7d555cp+7,1.8p+7) vel=(1.400002p+5,0p+0) dir=1p+0 grounded=true state=1
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=60 state=1
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=2 (1.c3555cp+7,1.9a5556p+7) (1.c7d55cp+7,1.a95556p+7)
+  sounds shoot=63 hit=54 enemyHit=4
+frame 780
+  player pos=(1.7ed55cp+7,1.8p+7) vel=(-1.9p+5,0p+0) dir=1p+0 grounded=true state=1
+  enemy pos=(1.acp+7,1.88p+7) vel=(0p+0,0p+0) hp=10 state=0
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=0
+  sounds shoot=69 hit=54 enemyHit=9
+frame 840
+  player pos=(1.7e8012p+7,1.6fe38ap+7) vel=(-1.ep+4,1.d2aab2p+6) dir=1p+0 grounded=false state=2
+  enemy pos=(1.b13344p+7,1.88p+7) vel=(0p+0,0p+0) hp=0 state=2
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.acp+7,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=2 (1.d4d566p+7,1.7c16f4p+7) (1.de001p+7,1.8996bep+7)
+  sounds shoot=73 hit=56 enemyHit=10
+frame 900
+  player pos=(1.082abap+8,1.c00002p+7) vel=(1.9p+6,0p+0) dir=1p+0 grounded=true state=1
+  enemy pos=(1.b13344p+7,1.88p+7) vel=(0p+0,0p+0) hp=0 state=2
+  enemy pos=(1.ap+8,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.7p+9,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.88p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.2p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.5p+10,1.c00002p+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.78p+10,1p+8) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.b44p+7,1.cp+7) vel=(1.ep+3,0p+0) hp=100 state=0
+  enemy pos=(1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.1p+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.dp+9,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  enemy pos=(1.48p+10,1.cp+7) vel=(0p+0,0p+0) hp=100 state=0
+  bullets live=1 (1.141556p+9,1.a14fa8p+7)
+  sounds shoot=79 hit=57 enemyHit=10
