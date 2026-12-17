@@ -12,6 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Default to Wayland on Linux; can be overridden with -DSDL_X11=ON
 option(SDL_X11 "Enable SDL X11 video driver" OFF)
 option(SIMPLE_GAME_WERROR "Treat compiler warnings as errors in project targets" OFF)
+option(SIMPLE_GAME_TESTS "Build the game_core unit tests (game_core_tests)" ON)
 
 # Disable image formats we don't need to reduce build time and dependencies
 set(SDLIMAGE_AVIF OFF CACHE BOOL "" FORCE)
@@ -96,4 +97,41 @@ if (SIMPLE_GAME_WERROR)
     set_target_properties(game_core simple_game PROPERTIES
         COMPILE_WARNING_AS_ERROR ON
     )
+endif()
+
+# Unit tests: link only game_core (no SDL), drive it through the mock platform in tests/.
+if (SIMPLE_GAME_TESTS)
+    # doctest is header-only: SOURCE_SUBDIR points at a directory without a CMakeLists.txt so
+    # FetchContent only downloads it and never runs doctest's own (old) CMake project.
+    FetchContent_Declare(
+        doctest
+        GIT_REPOSITORY https://github.com/doctest/doctest.git
+        GIT_TAG        v2.5.3
+        SOURCE_SUBDIR  _header_only
+    )
+    FetchContent_MakeAvailable(doctest)
+
+    add_executable(game_core_tests
+        tests/test_main.cpp
+        tests/test_simulation.cpp
+    )
+
+    target_include_directories(game_core_tests SYSTEM PRIVATE "${doctest_SOURCE_DIR}")
+    target_include_directories(game_core_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    target_compile_definitions(game_core_tests PRIVATE
+        GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden"
+    )
+    target_link_libraries(game_core_tests PRIVATE game_core)
+
+    if (MSVC)
+        target_compile_options(game_core_tests PRIVATE /W4)
+    else()
+        target_compile_options(game_core_tests PRIVATE -Wall -Wextra)
+    endif()
+    if (SIMPLE_GAME_WERROR)
+        set_target_properties(game_core_tests PROPERTIES COMPILE_WARNING_AS_ERROR ON)
+    endif()
+
+    enable_testing()
+    add_test(NAME game_core_tests COMMAND game_core_tests)
 endif()
