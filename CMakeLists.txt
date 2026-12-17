@@ -11,6 +11,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Default to Wayland on Linux; can be overridden with -DSDL_X11=ON
 option(SDL_X11 "Enable SDL X11 video driver" OFF)
+option(SIMPLE_GAME_WERROR "Treat compiler warnings as errors in project targets" OFF)
 
 # Disable image formats we don't need to reduce build time and dependencies
 set(SDLIMAGE_AVIF OFF CACHE BOOL "" FORCE)
@@ -89,4 +90,10 @@ if (MSVC)
 else()
     target_compile_options(game_core PRIVATE -Wall -Wextra)
     target_compile_options(simple_game PRIVATE -Wall -Wextra)
+endif()
+
+if (SIMPLE_GAME_WERROR)
+    set_target_properties(game_core simple_game PROPERTIES
+        COMPILE_WARNING_AS_ERROR ON
+    )
 endif()
