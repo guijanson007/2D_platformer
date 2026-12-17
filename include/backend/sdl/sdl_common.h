@@ -11,85 +11,85 @@
 
 namespace Backend::SDL
 {
-struct WindowDeleter
-{
-    void operator()(SDL_Window *window) const noexcept
+    struct WindowDeleter
     {
-        if (window)
+        void operator()(SDL_Window *window) const noexcept
         {
-            SDL_DestroyWindow(window);
+            if (window)
+            {
+                SDL_DestroyWindow(window);
+            }
         }
-    }
-};
+    };
 
-struct RendererDeleter
-{
-    void operator()(SDL_Renderer *renderer) const noexcept
+    struct RendererDeleter
     {
-        if (renderer)
+        void operator()(SDL_Renderer *renderer) const noexcept
         {
-            SDL_DestroyRenderer(renderer);
+            if (renderer)
+            {
+                SDL_DestroyRenderer(renderer);
+            }
         }
-    }
-};
+    };
 
-struct TextureDeleter
-{
-    void operator()(SDL_Texture *texture) const noexcept
+    struct TextureDeleter
     {
-        if (texture)
+        void operator()(SDL_Texture *texture) const noexcept
         {
-            SDL_DestroyTexture(texture);
+            if (texture)
+            {
+                SDL_DestroyTexture(texture);
+            }
         }
-    }
-};
+    };
 
-struct MixerDeleter
-{
-    void operator()(MIX_Mixer *mixer) const noexcept
+    struct MixerDeleter
     {
-        if (mixer)
+        void operator()(MIX_Mixer *mixer) const noexcept
         {
-            MIX_DestroyMixer(mixer);
+            if (mixer)
+            {
+                MIX_DestroyMixer(mixer);
+            }
         }
-    }
-};
+    };
 
-struct AudioDeleter
-{
-    void operator()(MIX_Audio *audio) const noexcept
+    struct AudioDeleter
     {
-        if (audio)
+        void operator()(MIX_Audio *audio) const noexcept
         {
-            MIX_DestroyAudio(audio);
+            if (audio)
+            {
+                MIX_DestroyAudio(audio);
+            }
         }
-    }
-};
+    };
 
-struct TrackDeleter
-{
-    void operator()(MIX_Track *track) const noexcept
+    struct TrackDeleter
     {
-        if (track)
+        void operator()(MIX_Track *track) const noexcept
         {
-            MIX_DestroyTrack(track);
+            if (track)
+            {
+                MIX_DestroyTrack(track);
+            }
         }
+    };
+
+    using UniqueWindow = std::unique_ptr<SDL_Window, WindowDeleter>;
+    using UniqueRenderer = std::unique_ptr<SDL_Renderer, RendererDeleter>;
+    using UniqueTexture = std::unique_ptr<SDL_Texture, TextureDeleter>;
+    using UniqueMixer = std::unique_ptr<MIX_Mixer, MixerDeleter>;
+    using UniqueAudio = std::unique_ptr<MIX_Audio, AudioDeleter>;
+    using UniqueTrack = std::unique_ptr<MIX_Track, TrackDeleter>;
+
+    inline SDL_FRect toSDLFRect(const Game::RectF &rect) noexcept
+    {
+        return SDL_FRect{.x = rect.x, .y = rect.y, .w = rect.w, .h = rect.h};
     }
-};
 
-using UniqueWindow = std::unique_ptr<SDL_Window, WindowDeleter>;
-using UniqueRenderer = std::unique_ptr<SDL_Renderer, RendererDeleter>;
-using UniqueTexture = std::unique_ptr<SDL_Texture, TextureDeleter>;
-using UniqueMixer = std::unique_ptr<MIX_Mixer, MixerDeleter>;
-using UniqueAudio = std::unique_ptr<MIX_Audio, AudioDeleter>;
-using UniqueTrack = std::unique_ptr<MIX_Track, TrackDeleter>;
-
-inline SDL_FRect toSDLFRect(const Game::RectF &rect) noexcept
-{
-    return SDL_FRect{rect.x, rect.y, rect.w, rect.h};
-}
-
-// clang-format off
+    // clang-format off
 inline Game::KeyInput keyInputFromSDLScancode(SDL_Scancode scancode) noexcept
 {
     switch (scancode)
@@ -103,5 +103,5 @@ inline Game::KeyInput keyInputFromSDLScancode(SDL_Scancode scancode) noexcept
         default:                                      return Game::KeyInput::None;
     }
 }
-// clang-format on
+    // clang-format on
 } // namespace Backend::SDL

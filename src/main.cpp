@@ -10,11 +10,11 @@ int main()
     try
     {
         const Backend::SDL::WindowConfig config{
-            .title = "Simple Game",
-            .width = Game::SCREEN_WIDTH,
-            .height = Game::SCREEN_HEIGHT,
-            .logicalWidth = Game::SCREEN_WIDTH,
-            .logicalHeight = Game::SCREEN_HEIGHT,
+                .title = "Simple Game",
+                .width = Game::SCREEN_WIDTH,
+                .height = Game::SCREEN_HEIGHT,
+                .logicalWidth = Game::SCREEN_WIDTH,
+                .logicalHeight = Game::SCREEN_HEIGHT,
         };
         Backend::SDL::SDLPlatform platform(config);
         Game::Game gameApp(platform);
