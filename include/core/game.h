@@ -37,7 +37,7 @@ namespace Game
         AnimationLibrary mAnimations;
         Map mMap;
         std::mt19937 mRng;
-
+        std::vector<SoundId> mPendingSounds;
         InputState mInputState{};
         std::vector<BulletSpawnRequest> mPendingBullets;
 

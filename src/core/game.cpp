@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
+#include "core/collision.h"
 #include "core/components.h"
 
 namespace Game
@@ -201,35 +202,6 @@ namespace Game
 
         render();
     }
-    void Game::resolveStaticCollision(Body &dynamicBody, const Body &staticBody, const RectF &overlap)
-    {
-        static_cast<void>(staticBody);
-
-        if (overlap.w < overlap.h)
-        {
-            if (dynamicBody.velocity.x > 0.0f)
-            {
-                dynamicBody.position.x -= overlap.w;
-            }
-            else if (dynamicBody.velocity.x < 0.0f)
-            {
-                dynamicBody.position.x += overlap.w;
-            }
-            dynamicBody.velocity.x = 0.0f;
-        }
-        else
-        {
-            if (dynamicBody.velocity.y > 0.0f)
-            {
-                dynamicBody.position.y -= overlap.h;
-            }
-            else if (dynamicBody.velocity.y < 0.0f)
-            {
-                dynamicBody.position.y += overlap.h;
-            }
-            dynamicBody.velocity.y = 0.0f;
-        }
-    }
 
     void Game::updateGrounded(Body &body) const
     {
@@ -257,45 +229,39 @@ namespace Game
 
     void Game::resolveCollisions()
     {
-        const auto worldRect = [](const Body &b)
-        { return RectF(b.position.x + b.collider.x, b.position.y + b.collider.y, b.collider.w, b.collider.h); };
-
+        CollisionContext ctx{mPendingSounds};
         Player &player = mGameState.player;
 
         // Player vs Tiles
         for (const Tile &tile: mGameState.tiles)
         {
-            if (const auto overlap = RectF::intersect(worldRect(player.body), worldRect(tile.body)))
-            {
-                resolveStaticCollision(player.body, tile.body, *overlap);
-            }
+            resolveCollision(player, tile, ctx);
         }
         updateGrounded(player.body);
 
-        // Player vs Enemies
-        for (const Enemy &enemy: mGameState.enemies)
-        {
-            if (enemy.behaviour.data.state == EnemyState::dead)
-            {
-                continue;
-            }
-            if (RectF::intersect(worldRect(player.body), worldRect(enemy.body)).has_value())
-            {
-                player.body.velocity = glm::vec2(100.0f, 0.0f) * -player.body.direction.x;
-            }
-        }
-
-        // Enemies vs Tiles
+        // Player vs Enemies & Enemies vs Player
         for (Enemy &enemy: mGameState.enemies)
         {
+            resolveCollision(player, enemy, ctx);
+            resolveCollision(enemy, player, ctx);
+        }
+
+        // Enemies vs Tiles & Enemies vs Enemies
+        for (size_t i = 0; i < mGameState.enemies.size(); ++i)
+        {
+            Enemy &enemyA = mGameState.enemies[i];
             for (const Tile &tile: mGameState.tiles)
             {
-                if (const auto overlap = RectF::intersect(worldRect(enemy.body), worldRect(tile.body)))
+                resolveCollision(enemyA, tile, ctx);
+            }
+            for (size_t j = 0; j < mGameState.enemies.size(); ++j)
+            {
+                if (i != j)
                 {
-                    resolveStaticCollision(enemy.body, tile.body, *overlap);
+                    resolveCollision(enemyA, mGameState.enemies[j], ctx);
                 }
             }
-            updateGrounded(enemy.body);
+            updateGrounded(enemyA.body);
         }
 
         // Bullets vs Tiles & Enemies
@@ -306,19 +272,11 @@ namespace Game
                 continue;
             }
 
-            const RectF bulletRect = worldRect(bullet.body);
-
             bool hit = false;
             for (const Tile &tile: mGameState.tiles)
             {
-                if (const auto overlap = RectF::intersect(bulletRect, worldRect(tile.body)))
+                if (resolveCollision(bullet, tile, ctx))
                 {
-                    mPlatform->audio().playSound(SoundId::ShootHit);
-                    resolveStaticCollision(bullet.body, tile.body, *overlap);
-                    bullet.body.velocity = glm::vec2(0.0f);
-                    bullet.behaviour.data.state = BulletState::colliding;
-                    bullet.sprite.texture = TextureId::BulletHit;
-                    bullet.sprite.currentAnimation = AnimationIndex::BulletHit;
                     hit = true;
                     break;
                 }
@@ -331,42 +289,20 @@ namespace Game
 
             for (Enemy &enemy: mGameState.enemies)
             {
-                if (enemy.behaviour.data.state == EnemyState::dead)
+                resolveCollision(bullet, enemy, ctx);
+                if (bullet.behaviour.data.state != BulletState::moving)
                 {
-                    continue;
-                }
-
-                if (const auto overlap = RectF::intersect(bulletRect, worldRect(enemy.body)))
-                {
-                    enemy.body.direction.x = -bullet.body.direction.x;
-                    enemy.sprite.shouldFlash = true;
-                    enemy.sprite.flashTimer.reset();
-                    enemy.sprite.texture = TextureId::EnemyHit;
-                    enemy.sprite.currentAnimation = AnimationIndex::EnemyHit;
-                    enemy.behaviour.data.state = EnemyState::damaged;
-                    enemy.behaviour.data.damagedTimer.reset();
-                    enemy.behaviour.data.healthPoints -= 10;
-
-                    if (enemy.behaviour.data.healthPoints <= 0)
-                    {
-                        enemy.behaviour.data.state = EnemyState::dead;
-                        enemy.sprite.texture = TextureId::EnemyDie;
-                        enemy.sprite.currentAnimation = AnimationIndex::EnemyDie;
-                    }
-
-                    mPlatform->audio().playSound(SoundId::EnemyHit);
-
-                    resolveStaticCollision(bullet.body, enemy.body, *overlap);
-                    bullet.body.velocity = glm::vec2(0.0f);
-                    bullet.behaviour.data.state = BulletState::colliding;
-                    bullet.sprite.texture = TextureId::BulletHit;
-                    bullet.sprite.currentAnimation = AnimationIndex::BulletHit;
                     break;
                 }
             }
         }
-    }
 
+        for (SoundId sound: mPendingSounds)
+        {
+            mPlatform->audio().playSound(sound);
+        }
+        mPendingSounds.clear();
+    }
     void Game::updateParallax(float xVelocity, float &scrollPos, float scrollFactor, float texWidth, float deltaTime)
     {
         scrollPos -= xVelocity * scrollFactor * deltaTime;
