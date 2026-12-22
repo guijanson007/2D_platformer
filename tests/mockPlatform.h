@@ -22,7 +22,11 @@ namespace Tests
         void drawSprite(const Game::SpriteDrawParams & /*params*/) override { ++sprites; }
         void drawTiled(Game::TextureId /*texture*/, const Game::RectF & /*dst*/) override {}
         void drawFilledRect(const Game::RectF & /*rect*/, Game::Color /*color*/) override {}
-        void drawDebugText(float /*x*/, float /*y*/, std::string_view /*text*/, Game::Color /*color*/) override {}
+        // Records only the length: reading the characters would be unsafe if a bad length were passed.
+        void drawDebugText(float /*x*/, float /*y*/, std::string_view text, Game::Color /*color*/) override
+        {
+            debugTextLength = text.size();
+        }
 
         [[nodiscard]] Game::SizeF getTextureSize(Game::TextureId texture) const override
         {
@@ -43,6 +47,7 @@ namespace Tests
 
         std::size_t presents = 0;
         std::size_t sprites = 0;
+        std::size_t debugTextLength = 0; // of the most recent drawDebugText() call
     };
 
     // Headless IAudio: counts how often each sound was played.

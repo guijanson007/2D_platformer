@@ -123,6 +123,7 @@ if (SIMPLE_GAME_TESTS)
     FetchContent_MakeAvailable(doctest)
 
     add_executable(game_core_tests
+        tests/test_allocations.cpp
         tests/test_main.cpp
         tests/test_simulation.cpp
     )
