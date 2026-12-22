@@ -80,7 +80,7 @@ namespace Game
         {
             if (enemy.behaviour.data.state != EnemyState::dead)
             {
-                player.body.velocity = glm::vec2(100.0f, 0.0f) * -player.body.direction.x;
+                player.body.velocity = glm::vec2(-100.0f * player.body.direction.x, 0.0f);
             }
         }
     };
@@ -124,7 +124,6 @@ namespace Game
             enemy.sprite.texture = TextureId::EnemyHit;
             enemy.sprite.currentAnimation = AnimationIndex::EnemyHit;
             enemy.behaviour.data.state = EnemyState::damaged;
-            enemy.behaviour.data.damagedTimer.reset();
             enemy.behaviour.data.healthPoints -= 10;
 
             if (enemy.behaviour.data.healthPoints <= 0)
@@ -162,10 +161,7 @@ namespace Game
 
         static void resolve(Enemy &enemy, const Player &, const RectF &overlap, CollisionContext &) noexcept
         {
-            if (enemy.behaviour.data.state != EnemyState::dead)
-            {
-                resolveOverlap(enemy.body, overlap);
-            }
+            resolveOverlap(enemy.body, overlap);
         }
     };
 
@@ -174,12 +170,9 @@ namespace Game
     {
         static constexpr bool enabled = true;
 
-        static void resolve(Enemy &enemyA, const Enemy &enemyB, const RectF &overlap, CollisionContext &) noexcept
+        static void resolve(Enemy &enemyA, const Enemy &, const RectF &overlap, CollisionContext &) noexcept
         {
-            if (enemyA.behaviour.data.state != EnemyState::dead && enemyB.behaviour.data.state != EnemyState::dead)
-            {
-                resolveOverlap(enemyA.body, overlap);
-            }
+            resolveOverlap(enemyA.body, overlap);
         }
     };
 

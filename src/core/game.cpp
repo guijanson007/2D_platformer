@@ -68,9 +68,16 @@ namespace Game
                 mPlatform->updateWindowSize(resize.width, resize.height);
                 break;
             }
+            case EventType::KeyDown:
+            {
+                const auto &keyData = std::get<KeyEventData>(event.payload);
+                handleKeyInput(keyData.key, true, mGameState.player);
+                break;
+            }
             case EventType::KeyUp:
             {
                 const auto &keyData = std::get<KeyEventData>(event.payload);
+                handleKeyInput(keyData.key, false, mGameState.player);
                 if (keyData.key == KeyInput::Escape)
                 {
                     mGameState.debugMode = !mGameState.debugMode;
@@ -86,11 +93,23 @@ namespace Game
         }
     }
 
+    void Game::handleKeyInput(KeyInput key, bool keyDown, Player &player)
+    {
+        if (player.behaviour.data.state == PlayerState::idle || player.behaviour.data.state == PlayerState::running)
+        {
+            if (key == KeyInput::Jump && keyDown && player.body.grounded)
+            {
+                player.behaviour.data.state = PlayerState::jumping;
+                player.body.grounded = false;
+                player.body.velocity.y = -PLAYER_JUMP_SPEED;
+            }
+        }
+    }
+
     void Game::pollInput()
     {
         mInputState.left = mPlatform->isKeyPressed(KeyInput::Left);
         mInputState.right = mPlatform->isKeyPressed(KeyInput::Right);
-        mInputState.jump = mPlatform->isKeyPressed(KeyInput::Jump);
         mInputState.shoot = mPlatform->isKeyPressed(KeyInput::Shoot);
     }
 
@@ -135,21 +154,38 @@ namespace Game
     void Game::iterate(float deltaTime)
     {
         pollInput();
-        UpdateContext ctx{mInputState, mPendingBullets};
-
-        // Update player
+        CollisionContext collisionCtx{.sounds = mPendingSounds};
         Player &player = mGameState.player;
-        player.update(deltaTime, ctx);
+        const glm::vec2 playerPosSnapshot = player.body.position;
+        UpdateContext ctx{.input = mInputState, .playerPosition = playerPosSnapshot, .bulletSpawns = mPendingBullets};
 
-        // Update enemies
+        // Update player, spawn any fired bullets, then collide player & update grounded
+        player.update(deltaTime, ctx);
+        ctx.playerPosition = player.body.position;
+        for (const BulletSpawnRequest &req: mPendingBullets)
+        {
+            spawnBullet(req);
+        }
+        mPendingBullets.clear();
+
+        for (const Tile &tile: mGameState.tiles)
+        {
+            resolveCollision(player, tile, collisionCtx);
+        }
         for (Enemy &enemy: mGameState.enemies)
         {
+            resolveCollision(player, enemy, collisionCtx);
+        }
+        updateGrounded(player.body, true);
+
+        // Update and collide each enemy
+        for (size_t i = 0; i < mGameState.enemies.size(); ++i)
+        {
+            Enemy &enemy = mGameState.enemies[i];
             enemy.update(deltaTime, ctx);
 
             if (enemy.behaviour.data.state == EnemyState::dead)
             {
-                enemy.body.velocity.x = 0.0f;
-
                 const int animIdx = static_cast<int>(enemy.sprite.currentAnimation);
                 if (animIdx >= 0 && static_cast<size_t>(animIdx) < enemy.animations.size() &&
                     enemy.animations[animIdx].isDone())
@@ -158,17 +194,29 @@ namespace Game
                     enemy.sprite.spriteFrame = 18;
                 }
             }
+
+            for (const Tile &tile: mGameState.tiles)
+            {
+                resolveCollision(enemy, tile, collisionCtx);
+            }
+            resolveCollision(enemy, player, collisionCtx);
+            for (size_t j = 0; j < mGameState.enemies.size(); ++j)
+            {
+                if (i != j)
+                {
+                    resolveCollision(enemy, mGameState.enemies[j], collisionCtx);
+                }
+            }
+            updateGrounded(enemy.body);
         }
 
-        // Update active bullets
+        // Update and collide active bullets
         for (Bullet &bullet: mGameState.bullets)
         {
             if (bullet.behaviour.data.state == BulletState::inactive)
             {
                 continue;
             }
-
-            bullet.update(deltaTime, ctx);
 
             if (bullet.behaviour.data.state == BulletState::moving)
             {
@@ -177,9 +225,13 @@ namespace Game
                 if (relX < 0.0f || relX > mGameState.mapViewPort.w || relY < 0.0f || relY > mGameState.mapViewPort.h)
                 {
                     bullet.behaviour.data.state = BulletState::inactive;
+                    continue;
                 }
             }
-            else if (bullet.behaviour.data.state == BulletState::colliding)
+
+            bullet.update(deltaTime, ctx);
+
+            if (bullet.behaviour.data.state == BulletState::colliding)
             {
                 const int animIdx = static_cast<int>(bullet.sprite.currentAnimation);
                 if (animIdx >= 0 && static_cast<size_t>(animIdx) < bullet.animations.size() &&
@@ -188,16 +240,36 @@ namespace Game
                     bullet.behaviour.data.state = BulletState::inactive;
                 }
             }
+
+            if (bullet.behaviour.data.state == BulletState::moving)
+            {
+                for (const Tile &tile: mGameState.tiles)
+                {
+                    resolveCollision(bullet, tile, collisionCtx);
+                    if (bullet.behaviour.data.state != BulletState::moving)
+                    {
+                        break;
+                    }
+                }
+            }
+            if (bullet.behaviour.data.state == BulletState::moving)
+            {
+                for (Enemy &enemy: mGameState.enemies)
+                {
+                    resolveCollision(bullet, enemy, collisionCtx);
+                    if (bullet.behaviour.data.state != BulletState::moving)
+                    {
+                        break;
+                    }
+                }
+            }
         }
 
-        // Drain side-effect queues
-        for (const BulletSpawnRequest &req: mPendingBullets)
+        for (SoundId sound: mPendingSounds)
         {
-            spawnBullet(req);
+            mPlatform->audio().playSound(sound);
         }
-        mPendingBullets.clear();
-
-        resolveCollisions();
+        mPendingSounds.clear();
 
         // Viewport and parallax
         mGameState.mapViewPort.x = player.body.position.x + (SPRITE_SIZE / 2.0f) - (mGameState.mapViewPort.w / 2.0f);
@@ -208,7 +280,7 @@ namespace Game
         render();
     }
 
-    void Game::updateGrounded(Body &body) const
+    void Game::updateGrounded(Body &body, bool isPlayer)
     {
         const float feetY = body.position.y + body.collider.y + body.collider.h;
         const RectF sensor(body.position.x + body.collider.x, feetY - 1.0f, body.collider.w, 2.0f);
@@ -229,84 +301,14 @@ namespace Game
             }
         }
 
-        body.grounded = foundGround;
-    }
-
-    void Game::resolveCollisions()
-    {
-        CollisionContext ctx{mPendingSounds};
-        Player &player = mGameState.player;
-
-        // Player vs Tiles
-        for (const Tile &tile: mGameState.tiles)
+        if (body.grounded != foundGround)
         {
-            resolveCollision(player, tile, ctx);
-        }
-        updateGrounded(player.body);
-
-        // Player vs Enemies & Enemies vs Player
-        for (Enemy &enemy: mGameState.enemies)
-        {
-            resolveCollision(player, enemy, ctx);
-            resolveCollision(enemy, player, ctx);
-        }
-
-        // Enemies vs Tiles & Enemies vs Enemies
-        for (size_t i = 0; i < mGameState.enemies.size(); ++i)
-        {
-            Enemy &enemyA = mGameState.enemies[i];
-            for (const Tile &tile: mGameState.tiles)
+            body.grounded = foundGround;
+            if (foundGround && isPlayer)
             {
-                resolveCollision(enemyA, tile, ctx);
-            }
-            for (size_t j = 0; j < mGameState.enemies.size(); ++j)
-            {
-                if (i != j)
-                {
-                    resolveCollision(enemyA, mGameState.enemies[j], ctx);
-                }
-            }
-            updateGrounded(enemyA.body);
-        }
-
-        // Bullets vs Tiles & Enemies
-        for (Bullet &bullet: mGameState.bullets)
-        {
-            if (bullet.behaviour.data.state != BulletState::moving)
-            {
-                continue;
-            }
-
-            bool hit = false;
-            for (const Tile &tile: mGameState.tiles)
-            {
-                if (resolveCollision(bullet, tile, ctx))
-                {
-                    hit = true;
-                    break;
-                }
-            }
-
-            if (hit)
-            {
-                continue;
-            }
-
-            for (Enemy &enemy: mGameState.enemies)
-            {
-                resolveCollision(bullet, enemy, ctx);
-                if (bullet.behaviour.data.state != BulletState::moving)
-                {
-                    break;
-                }
+                mGameState.player.behaviour.data.state = PlayerState::running;
             }
         }
-
-        for (SoundId sound: mPendingSounds)
-        {
-            mPlatform->audio().playSound(sound);
-        }
-        mPendingSounds.clear();
     }
     void Game::updateParallax(float xVelocity, float &scrollPos, float scrollFactor, float texWidth, float deltaTime)
     {
@@ -335,16 +337,21 @@ namespace Game
         renderParallax(renderer, TextureId::Bg2, mGameState.bg2Scroll, mBg2Size);
 
         renderTiles(renderer, mGameState.backgroundTiles);
-        renderTiles(renderer, mGameState.tiles);
+
+        for (const Tile &tile: mGameState.tiles)
+        {
+            renderEntity(renderer, tile.body, tile.sprite, tile.animations, static_cast<float>(TILE_SIZE),
+                         static_cast<float>(TILE_SIZE));
+        }
+
+        renderEntity(renderer, mGameState.player.body, mGameState.player.sprite, mGameState.player.animations,
+                     static_cast<float>(TILE_SIZE), static_cast<float>(TILE_SIZE));
 
         for (const Enemy &enemy: mGameState.enemies)
         {
             renderEntity(renderer, enemy.body, enemy.sprite, enemy.animations, static_cast<float>(TILE_SIZE),
                          static_cast<float>(TILE_SIZE));
         }
-
-        renderEntity(renderer, mGameState.player.body, mGameState.player.sprite, mGameState.player.animations,
-                     static_cast<float>(TILE_SIZE), static_cast<float>(TILE_SIZE));
 
         for (const Bullet &bullet: mGameState.bullets)
         {
