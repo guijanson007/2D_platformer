@@ -180,6 +180,8 @@ namespace Game
             }
             body.acceleration.x = moveDir * PLAYER_ACCEL;
         }
+
+        void onLanded() { data.state = PlayerState::running; }
     };
 
     struct EnemyBehaviour
@@ -231,6 +233,7 @@ namespace Game
     {
         BulletData data{};
 
+        [[nodiscard]] bool isActive() const noexcept { return data.state != BulletState::inactive; }
         void update(Body &, Sprite &, float, UpdateContext &) noexcept {}
     };
 } // namespace Game
