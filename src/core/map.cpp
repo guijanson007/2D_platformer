@@ -43,20 +43,23 @@ namespace Game
         // clang-format on
     }
 
-    GameObject Map::createObject(int row, int col, TextureId tex, ObjectData data) const
+    template<typename EntityT>
+    EntityT Map::createEntity(int row, int col, TextureId tex) const
     {
-        GameObject o;
-        o.data = data;
-        o.position = glm::vec2(static_cast<float>(col * mTileSize),
-                               static_cast<float>(mHeight - ((MAP_ROWS - row) * mTileSize)));
-        o.texture = tex;
-        o.collider = RectF(0.0f, 0.0f, static_cast<float>(mTileSize), static_cast<float>(mTileSize));
-        return o;
+        EntityT e{};
+        e.body.position = glm::vec2(static_cast<float>(col * mTileSize),
+                                    static_cast<float>(mHeight - ((MAP_ROWS - row) * mTileSize)));
+        e.body.direction = glm::vec2(1.0f, 0.0f);
+        e.body.collider = RectF(0.0f, 0.0f, static_cast<float>(mTileSize), static_cast<float>(mTileSize));
+        e.sprite.texture = tex;
+        return e;
     }
 
     void Map::loadInto(GameState &gs, const AnimationLibrary &anims) const
     {
-        const auto loadLayer = [this, &gs, &anims](const Grid &layer)
+        [[maybe_unused]] bool playerSpawned = false;
+
+        const auto loadLayer = [this, &gs, &anims, &playerSpawned](const Grid &layer)
         {
             for (int r = 0; r < MAP_ROWS; ++r)
             {
@@ -66,46 +69,44 @@ namespace Game
                     {
                         case 1: // Ground
                         {
-                            gs.layers[LAYER_IDX_LEVEL].push_back(createObject(r, c, TextureId::Ground, LevelData{}));
+                            gs.tiles.push_back(createEntity<Tile>(r, c, TextureId::Ground));
                             break;
                         }
                         case 2: // Panel
                         {
-                            gs.layers[LAYER_IDX_LEVEL].push_back(createObject(r, c, TextureId::Panel, LevelData{}));
+                            gs.tiles.push_back(createEntity<Tile>(r, c, TextureId::Panel));
                             break;
                         }
                         case 3: // Enemy
                         {
-                            GameObject enemy = createObject(r, c, TextureId::Enemy, EnemyData{});
-                            enemy.currentAnimation = AnimationLibrary::ANIM_ENEMY;
+                            auto enemy = createEntity<Enemy>(r, c, TextureId::Enemy);
+                            enemy.sprite.currentAnimation = AnimationIndex::EnemyShambling;
                             enemy.animations = anims.enemyAnims;
-                            enemy.collider = RectF(10.0f, 4.0f, 12.0f, 28.0f);
-                            enemy.maxSpeedX = 15.0f;
-                            enemy.dynamic = true;
-                            gs.layers[LAYER_IDX_CHARACTER].push_back(std::move(enemy));
+                            enemy.body.collider = RectF(10.0f, 4.0f, 12.0f, 28.0f);
+                            enemy.body.maxSpeedX = 15.0f;
+                            gs.enemies.push_back(std::move(enemy));
                             break;
                         }
                         case 4: // Player
                         {
-                            GameObject player = createObject(r, c, TextureId::PlayerIdle, PlayerData{});
+                            auto player = createEntity<Player>(r, c, TextureId::PlayerIdle);
                             player.animations = anims.playerAnims;
-                            player.currentAnimation = AnimationLibrary::ANIM_PLAYER_IDLE;
-                            player.acceleration = glm::vec2(300.0f, 0.0f);
-                            player.maxSpeedX = 100.0f;
-                            player.dynamic = true;
-                            player.collider = RectF(11.0f, 6.0f, 10.0f, 26.0f);
-                            gs.layers[LAYER_IDX_CHARACTER].push_back(std::move(player));
-                            gs.playerIndex = static_cast<int>(gs.layers[LAYER_IDX_CHARACTER].size()) - 1;
+                            player.sprite.currentAnimation = AnimationIndex::PlayerIdle;
+                            player.body.acceleration = glm::vec2(300.0f, 0.0f);
+                            player.body.maxSpeedX = 100.0f;
+                            player.body.collider = RectF(11.0f, 6.0f, 10.0f, 26.0f);
+                            gs.player = std::move(player);
+                            playerSpawned = true;
                             break;
                         }
                         case 5: // Grass
                         {
-                            gs.foregroundTiles.push_back(createObject(r, c, TextureId::Grass, LevelData{}));
+                            gs.foregroundTiles.push_back(createEntity<Tile>(r, c, TextureId::Grass));
                             break;
                         }
                         case 6: // Brick
                         {
-                            gs.backgroundTiles.push_back(createObject(r, c, TextureId::Brick, LevelData{}));
+                            gs.backgroundTiles.push_back(createEntity<Tile>(r, c, TextureId::Brick));
                             break;
                         }
                         default:
@@ -119,6 +120,6 @@ namespace Game
         loadLayer(mBackgroundMap);
         loadLayer(mForegroundMap);
 
-        assert(gs.playerIndex != -1);
+        assert(playerSpawned);
     }
 } // namespace Game

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <glm/glm.hpp>
 #include "core/assetIds.h"
 #include "core/math.h"
@@ -7,8 +8,22 @@
 
 namespace Game
 {
-    enum class AnimationIndex : int
+    enum class AnimationIndex : std::int8_t
     {
+        None = -1,
+
+        PlayerIdle = 0,
+        PlayerRun = 1,
+        PlayerSlide = 2,
+        PlayerShoot = 3,
+        PlayerSlideShoot = 4,
+
+        BulletMoving = 0,
+        BulletHit = 1,
+
+        EnemyShambling = 0,
+        EnemyHit = 1,
+        EnemyDie = 2,
     };
 
     struct Body
@@ -17,15 +32,15 @@ namespace Game
         glm::vec2 velocity;
         glm::vec2 acceleration;
         glm::vec2 direction;
-        float maxSpeedX;
+        float maxSpeedX{};
         RectF collider;
-        bool grounded;
+        bool grounded{};
     };
 
     struct Sprite
     {
         TextureId texture{};
-        AnimationIndex currentAnimation{};
+        AnimationIndex currentAnimation{AnimationIndex::None};
         int spriteFrame{};
         Timer flashTimer{0.05f};
         bool shouldFlash{};
