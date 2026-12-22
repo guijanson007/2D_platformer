@@ -119,6 +119,7 @@ simple_game/
     ├── mockPlatform.h                 # Headless MockPlatform / MockRenderer / MockAudio
     ├── inputScript.h                  # Scripted 900-frame input session
     ├── test_main.cpp                  # doctest entry point
+    ├── test_allocations.cpp           # Zero-allocation test for Game::tick()
     ├── test_simulation.cpp            # Golden-master simulation test
     └── golden/
         └── simulation_baseline.txt    # Committed reference snapshots
@@ -158,7 +159,7 @@ simple_game/
 - **Git** (dependencies are automatically fetched via CMake `FetchContent` on first configure)
 - **Linux system libraries:** Wayland client/EGL/cursor libraries and PipeWire or ALSA audio libraries (X11 is disabled by default; see below to enable it)
 
-> **Fetched Dependencies:** `SDL3`, `SDL3_image`, `SDL3_mixer`, and `glm` (`1.0.1`) are pulled automatically by `CMakeLists.txt`, plus the header-only [doctest](https://github.com/doctest/doctest) (`v2.5.3`) when tests are enabled. No manual library installation is required.
+> **Fetched Dependencies:** `SDL3` (`release-3.4.22`), `SDL3_image` (`release-3.4.10`), `SDL3_mixer` (`release-3.2.6`), and `glm` (`1.0.1`) are pulled automatically by `CMakeLists.txt`, plus the header-only [doctest](https://github.com/doctest/doctest) (`v2.5.3`) when tests are enabled. No manual library installation is required.
 
 ### Configure & Build (Linux)
 
@@ -220,6 +221,14 @@ ctest --test-dir build --output-on-failure
   git diff tests/golden/
   ```
 - The comparison assumes the Debug x86-64 builds used locally and in CI. Builds using FMA (for example `-march=native`) may round differently.
+
+#### Allocation test
+
+`tests/test_allocations.cpp` checks that `Game::tick()` never allocates on the heap once the game is running. It replaces the global `operator new`/`delete` with counting versions, warms up for 120 frames, then requires zero allocations over the next 600 scripted frames, with the debug overlay closed and open. It covers `game_core` only, not SDL.
+
+```bash
+./build/game_core_tests -tc="allocations*"
+```
 
 ### Formatting, Linting & CI
 

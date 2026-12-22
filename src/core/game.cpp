@@ -24,6 +24,9 @@ namespace Game
         mBg4Size = renderer.getTextureSize(TextureId::Bg4);
 
         mPlatform->audio().playMusic(MusicId::Main, true);
+
+        mPendingBullets.reserve(GameState::MAX_BULLETS);
+        mPendingSounds.reserve(GameState::MAX_BULLETS); // worst case: one sound per bullet
     }
 
     void Game::start()
@@ -276,9 +279,11 @@ namespace Game
 
         if (mGameState.debugMode)
         {
-            const std::string debugText = std::format("State: {}, Bullets: {}, Grounded: {}",
-                                                      static_cast<int>(mGameState.player.behaviour.data.state),
-                                                      mGameState.bullets.size(), mGameState.player.body.grounded);
+            std::array<char, 128> buf{};
+            auto result = std::format_to_n(buf.data(), buf.size(), "State: {}, Bullets: {}, Grounded: {}",
+                                           static_cast<int>(mGameState.player.behaviour.data.state),
+                                           mGameState.bullets.size(), mGameState.player.body.grounded);
+            std::string_view debugText(buf.data(), result.out - buf.data());
             renderer.drawDebugText(5.0f, 5.0f, debugText, Color{.r = 255, .g = 255, .b = 255, .a = 255});
         }
 

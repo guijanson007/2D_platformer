@@ -13,6 +13,7 @@ namespace Game
         Player player{};
         std::vector<Enemy> enemies;
         std::vector<Bullet> bullets;
+        static constexpr size_t MAX_BULLETS = 64;
 
         std::vector<Tile> tiles;
         std::vector<Tile> backgroundTiles;
@@ -24,6 +25,8 @@ namespace Game
 
         RectF mapViewPort;
         bool debugMode = false;
+
+        GameState() { bullets.reserve(MAX_BULLETS); }
 
         void initializeViewPort(float width, float height) { mapViewPort = RectF{0.0f, 0.0f, width, height}; }
 

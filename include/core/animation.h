@@ -3,7 +3,8 @@
 #include "core/timer.h"
 
 #include <algorithm>
-#include <vector>
+#include <array>
+#include <cassert>
 
 namespace Game
 {
@@ -35,7 +36,37 @@ namespace Game
         [[nodiscard]] bool isDone() const { return m_timer.isTimeout(); }
     };
 
-    using AnimationSet = std::vector<Animation>;
+    inline constexpr size_t MAX_ANIMS = 5;
+
+    struct AnimationSet
+    {
+        std::array<Animation, MAX_ANIMS> animations;
+        std::size_t count{0};
+
+        void resize(size_t countNew)
+        {
+            assert(countNew <= MAX_ANIMS);
+            for (size_t i = 0; i < countNew; ++i)
+            {
+                animations[i] = Animation();
+            }
+            count = countNew;
+        }
+
+        [[nodiscard]] size_t size() const { return count; }
+
+        Animation &operator[](size_t index)
+        {
+            assert(index < count);
+            return animations[index];
+        }
+
+        const Animation &operator[](size_t index) const
+        {
+            assert(index < count);
+            return animations[index];
+        }
+    };
 
     struct AnimationLibrary
     {
@@ -52,9 +83,9 @@ namespace Game
         static constexpr int ANIM_ENEMY_HIT = 1;
         static constexpr int ANIM_ENEMY_DIE = 2;
 
-        std::vector<Animation> playerAnims;
-        std::vector<Animation> bulletAnims;
-        std::vector<Animation> enemyAnims;
+        AnimationSet playerAnims;
+        AnimationSet bulletAnims;
+        AnimationSet enemyAnims;
 
         AnimationLibrary()
         {

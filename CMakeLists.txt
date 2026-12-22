@@ -8,6 +8,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# No C++20 modules here; with Ninja + GCC, scanning adds flags to compile_commands.json that clang-tidy rejects.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # Default to Wayland on Linux; can be overridden with -DSDL_X11=ON
 option(SDL_X11 "Enable SDL X11 video driver" OFF)
@@ -121,6 +123,7 @@ if (SIMPLE_GAME_TESTS)
     FetchContent_MakeAvailable(doctest)
 
     add_executable(game_core_tests
+        tests/test_allocations.cpp
         tests/test_main.cpp
         tests/test_simulation.cpp
     )
