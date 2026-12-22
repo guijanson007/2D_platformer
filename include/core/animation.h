@@ -35,6 +35,8 @@ namespace Game
         [[nodiscard]] bool isDone() const { return m_timer.isTimeout(); }
     };
 
+    using AnimationSet = std::vector<Animation>;
+
     struct AnimationLibrary
     {
         static constexpr int ANIM_PLAYER_IDLE = 0;

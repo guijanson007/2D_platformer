@@ -30,31 +30,26 @@ namespace
     {
         std::string out = std::format("frame {}\n", frame);
 
-        const Game::GameObject &player = gs.player();
-        const auto &playerData = std::get<Game::PlayerData>(player.data);
+        const Game::Player &player = gs.player;
         out += std::format("  player pos=({:a},{:a}) vel=({:a},{:a}) dir={:a} grounded={} state={}\n",
-                           player.position.x, player.position.y, player.velocity.x, player.velocity.y, player.direction,
-                           player.grounded, static_cast<int>(playerData.state));
+                           player.body.position.x, player.body.position.y, player.body.velocity.x,
+                           player.body.velocity.y, player.body.direction.x, player.body.grounded,
+                           static_cast<int>(player.behaviour.data.state));
 
-        const auto &characters = gs.layers[Game::LAYER_IDX_CHARACTER];
-        for (std::size_t i = 0; i < characters.size(); ++i)
+        for (const Game::Enemy &enemy: gs.enemies)
         {
-            const Game::GameObject &obj = characters[i];
-            if (const auto *enemy = std::get_if<Game::EnemyData>(&obj.data))
-            {
-                out += std::format("  enemy pos=({:a},{:a}) vel=({:a},{:a}) hp={} state={}\n", obj.position.x,
-                                   obj.position.y, obj.velocity.x, obj.velocity.y, enemy->healthPoints,
-                                   static_cast<int>(enemy->state));
-            }
+            out += std::format("  enemy pos=({:a},{:a}) vel=({:a},{:a}) hp={} state={}\n", enemy.body.position.x,
+                               enemy.body.position.y, enemy.body.velocity.x, enemy.body.velocity.y,
+                               enemy.behaviour.data.healthPoints, static_cast<int>(enemy.behaviour.data.state));
         }
 
         // Bullets are recorded sorted by position so the result does not depend on how they are stored.
         std::vector<std::pair<float, float>> bullets;
-        for (const Game::GameObject &bullet: gs.bullets)
+        for (const Game::Bullet &bullet: gs.bullets)
         {
-            if (std::get<Game::BulletData>(bullet.data).state != Game::BulletState::inactive)
+            if (bullet.behaviour.data.state != Game::BulletState::inactive)
             {
-                bullets.emplace_back(bullet.position.x, bullet.position.y);
+                bullets.emplace_back(bullet.body.position.x, bullet.body.position.y);
             }
         }
         std::ranges::sort(bullets);

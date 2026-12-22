@@ -1,32 +1,45 @@
 #pragma once
 
-#include "core/gameObject.h"
+#include "core/entity.h"
 #include "core/math.h"
 
-#include <array>
+#include <span>
 #include <vector>
 
 namespace Game
 {
-    constexpr size_t LAYER_IDX_LEVEL = 0;
-    constexpr size_t LAYER_IDX_CHARACTER = 1;
-
     struct GameState
     {
-        std::array<std::vector<GameObject>, 2> layers;
-        std::vector<GameObject> backgroundTiles;
-        std::vector<GameObject> foregroundTiles;
-        std::vector<GameObject> bullets;
+        Player player{};
+        std::vector<Enemy> enemies;
+        std::vector<Bullet> bullets;
+
+        std::vector<Tile> tiles;
+        std::vector<Tile> backgroundTiles;
+        std::vector<Tile> foregroundTiles;
+
         float bg2Scroll = 0.0f;
         float bg3Scroll = 0.0f;
         float bg4Scroll = 0.0f;
-        int playerIndex = -1;
+
         RectF mapViewPort;
         bool debugMode = false;
 
         void initializeViewPort(float width, float height) { mapViewPort = RectF{0.0f, 0.0f, width, height}; }
 
-        GameObject &player() { return layers[LAYER_IDX_CHARACTER][playerIndex]; }
-        [[nodiscard]] const GameObject &player() const { return layers[LAYER_IDX_CHARACTER][playerIndex]; }
+        template<class T>
+        std::span<T> getEntities()
+        {
+            if constexpr (std::same_as<T, Player>)
+                return {&player, 1}; // singleton as a 1-element span
+            else if constexpr (std::same_as<T, Enemy>)
+                return enemies;
+            else if constexpr (std::same_as<T, Bullet>)
+                return bullets;
+            else if constexpr (std::same_as<T, Tile>)
+                return tiles; // solids only
+            else
+                static_assert(false, "no container for T"); // compile-time error if T is not handled
+        }
     };
 } // namespace Game

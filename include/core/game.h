@@ -1,10 +1,11 @@
 #pragma once
 
 #include "core/animation.h"
-#include "core/gameObject.h"
+#include "core/entity.h"
 #include "core/gameState.h"
 #include "core/map.h"
 #include "core/platform.h"
+#include "core/policies.h"
 
 #include <cstdint>
 #include <random>
@@ -13,6 +14,8 @@
 
 namespace Game
 {
+    struct CollisionContext;
+
     constexpr int TILE_SIZE = 32;
     constexpr int SPRITE_SIZE = 32;
     constexpr int SCREEN_WIDTH = 640;
@@ -36,7 +39,6 @@ namespace Game
         void tick(float deltaTime);
         [[nodiscard]] bool isRunning() const { return mRunning; }
         [[nodiscard]] const GameState &state() const { return mGameState; }
-        void pushLayer(const std::vector<GameObject> &layer, size_t layerIndex);
 
     private:
         IPlatform *mPlatform;
@@ -44,6 +46,10 @@ namespace Game
         AnimationLibrary mAnimations;
         Map mMap;
         std::mt19937 mRng;
+        std::vector<SoundId> mPendingSounds;
+        InputState mInputState{};
+        std::vector<BulletSpawnRequest> mPendingBullets;
+
         float mBulletSize = 0.0f;
         SizeF mBg2Size{};
         SizeF mBg3Size{};
@@ -51,17 +57,30 @@ namespace Game
         bool mRunning = true;
 
         void iterate(float deltaTime);
-        void update(GameObject &obj, float deltaTime);
+        void pollInput();
+        void spawnBullet(const BulletSpawnRequest &req);
+
         static void updateParallax(float xVelocity, float &scrollPos, float scrollFactor, float texWidth,
                                    float deltaTime);
+
         void render();
-        void renderObject(IRenderer &renderer, const GameObject &obj, float width, float height) const;
-        void renderTiles(IRenderer &renderer, std::span<const GameObject> tiles) const;
+        void renderEntity(IRenderer &renderer, const Body &body, const Sprite &sprite, const AnimationSet &animations,
+                          float width, float height) const;
+        void renderTiles(IRenderer &renderer, std::span<const Tile> tiles) const;
         static void renderParallax(IRenderer &renderer, TextureId texture, float scrollPos, SizeF texSize);
         void handleEvent(const Event &event);
-        static void handleKeyInput(KeyInput key, bool keyDown, GameObject &obj);
-        void collisionResponse(const RectF &rectA, const RectF &rectB, RectF &rectC, GameObject &objA, GameObject &objB,
-                               float deltaTime);
-        void checkCollision(GameObject &a, GameObject &b, float deltaTime);
+        static void handleKeyInput(KeyInput key, bool keyDown, Player &player);
+
+        template<typename E>
+        void collide(E &e, CollisionContext &cctx);
+
+        template<typename E>
+        void updateGrounded(E &entity);
+
+        template<typename E>
+        void updateAll(float dt, UpdateContext &ctx, CollisionContext &cctx);
+
+        template<typename E>
+        glm::vec2 drawSize(const E &entity) const;
     };
 } // namespace Game

@@ -26,6 +26,7 @@ namespace Game
         Grid mForegroundMap{};
         Grid mBackgroundMap{};
 
-        [[nodiscard]] GameObject createObject(int row, int col, TextureId tex, ObjectData data = LevelData{}) const;
+        template<typename EntityT>
+        [[nodiscard]] EntityT createEntity(int row, int col, TextureId tex) const;
     };
 } // namespace Game
