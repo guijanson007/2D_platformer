@@ -12,7 +12,7 @@ namespace Game
 {
     struct CollisionContext
     {
-        std::vector<SoundId> &sounds;
+        std::vector<SoundId> *sounds = nullptr;
     };
 
     inline std::optional<RectF> findOverlap(const Body &a, const Body &b)
@@ -65,7 +65,8 @@ namespace Game
     {
         static constexpr bool enabled = true;
 
-        static void resolve(Player &player, const Tile &, const RectF &overlap, CollisionContext &) noexcept
+        static void resolve(Player &player, const Tile & /*tile*/, const RectF &overlap,
+                            CollisionContext & /*ctx*/) noexcept
         {
             resolveOverlap(player.body, overlap);
         }
@@ -76,7 +77,8 @@ namespace Game
     {
         static constexpr bool enabled = true;
 
-        static void resolve(Player &player, const Enemy &enemy, const RectF &, CollisionContext &) noexcept
+        static void resolve(Player &player, const Enemy &enemy, const RectF & /*overlap*/,
+                            CollisionContext & /*ctx*/) noexcept
         {
             if (enemy.behaviour.data.state != EnemyState::dead)
             {
@@ -90,14 +92,17 @@ namespace Game
     {
         static constexpr bool enabled = true;
 
-        static void resolve(Bullet &bullet, const Tile &, const RectF &overlap, CollisionContext &ctx)
+        static void resolve(Bullet &bullet, const Tile & /*tile*/, const RectF &overlap, CollisionContext &ctx)
         {
             if (bullet.behaviour.data.state != BulletState::moving)
             {
                 return;
             }
 
-            ctx.sounds.push_back(SoundId::ShootHit);
+            if (ctx.sounds != nullptr)
+            {
+                ctx.sounds->push_back(SoundId::ShootHit);
+            }
             resolveOverlap(bullet.body, overlap);
             bullet.body.velocity = glm::vec2(0.0f);
             bullet.behaviour.data.state = BulletState::colliding;
@@ -133,7 +138,10 @@ namespace Game
                 enemy.sprite.currentAnimation = AnimationIndex::EnemyDie;
             }
 
-            ctx.sounds.push_back(SoundId::EnemyHit);
+            if (ctx.sounds != nullptr)
+            {
+                ctx.sounds->push_back(SoundId::EnemyHit);
+            }
 
             resolveOverlap(bullet.body, overlap);
             bullet.body.velocity = glm::vec2(0.0f);
@@ -148,7 +156,8 @@ namespace Game
     {
         static constexpr bool enabled = true;
 
-        static void resolve(Enemy &enemy, const Tile &, const RectF &overlap, CollisionContext &) noexcept
+        static void resolve(Enemy &enemy, const Tile & /*tile*/, const RectF &overlap,
+                            CollisionContext & /*ctx*/) noexcept
         {
             resolveOverlap(enemy.body, overlap);
         }
@@ -159,7 +168,8 @@ namespace Game
     {
         static constexpr bool enabled = true;
 
-        static void resolve(Enemy &enemy, const Player &, const RectF &overlap, CollisionContext &) noexcept
+        static void resolve(Enemy &enemy, const Player & /*player*/, const RectF &overlap,
+                            CollisionContext & /*ctx*/) noexcept
         {
             resolveOverlap(enemy.body, overlap);
         }
@@ -170,7 +180,8 @@ namespace Game
     {
         static constexpr bool enabled = true;
 
-        static void resolve(Enemy &enemyA, const Enemy &, const RectF &overlap, CollisionContext &) noexcept
+        static void resolve(Enemy &enemyA, const Enemy & /*enemyB*/, const RectF &overlap,
+                            CollisionContext & /*ctx*/) noexcept
         {
             resolveOverlap(enemyA.body, overlap);
         }

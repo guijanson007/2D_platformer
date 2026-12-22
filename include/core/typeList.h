@@ -1,5 +1,6 @@
 #pragma once
 
+#include <utility>
 #include "core/entity.h"
 
 namespace Game
@@ -11,7 +12,7 @@ namespace Game
 
     // Calls f.template operator()<T>() for each T, in order.
     template<class... Ts, class F>
-    constexpr void forEachType(TypeList<Ts...>, F &&f)
+    constexpr void forEachType(TypeList<Ts...> /*unused*/, const F &f)
     {
         (f.template operator()<Ts>(), ...);
     }
