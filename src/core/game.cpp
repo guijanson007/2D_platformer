@@ -155,12 +155,12 @@ namespace Game
     void Game::iterate(float deltaTime)
     {
         pollInput();
-        CollisionContext collisionCtx{.sounds = mPendingSounds};
+        CollisionContext collisionCtx{.sounds = &mPendingSounds};
         UpdateContext ctx{
-                .input = mInputState,
+                .input = &mInputState,
                 .playerPosition = mGameState.player.body.position,
-                .viewport = mGameState.mapViewPort,
-                .bulletSpawns = mPendingBullets,
+                .viewport = &mGameState.mapViewPort,
+                .bulletSpawns = &mPendingBullets,
         };
 
         updateAll<Player>(deltaTime, ctx, collisionCtx);
@@ -257,10 +257,16 @@ namespace Game
 
         // render all entities in the order specified by RenderableTypes
         forEachType(RenderableTypes{},
-                    [&]<class T>
+                    [&]<class E>
                     {
-                        for (const T &entity: mGameState.getEntities<T>())
+                        for (const E &entity: mGameState.getEntities<E>())
                         {
+                            if constexpr (requires { entity.behaviour.isActive(); })
+                            {
+                                if (!entity.behaviour.isActive())
+                                    continue;
+                            }
+
                             glm::vec2 size = drawSize(entity);
                             renderEntity(renderer, entity.body, entity.sprite, entity.animations, size.x, size.y);
                         }

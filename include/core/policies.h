@@ -4,6 +4,7 @@
 #include "core/components.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <concepts>
 #include <vector>
@@ -34,10 +35,10 @@ namespace Game
 
     struct UpdateContext
     {
-        const InputState &input;
+        const InputState *input = nullptr;
         glm::vec2 playerPosition{};
-        const RectF &viewport;
-        std::vector<BulletSpawnRequest> &bulletSpawns;
+        const RectF *viewport = nullptr;
+        std::vector<BulletSpawnRequest> *bulletSpawns = nullptr;
     };
 
     // --- CONCEPTS ---
@@ -57,12 +58,12 @@ namespace Game
 
     struct StaticPhysics
     {
-        void update(Body &, float) const noexcept {}
+        static void update(Body & /*body*/, float /*deltaTime*/) noexcept {}
     };
 
     struct GroundedPhysics
     {
-        void update(Body &body, float deltaTime) const noexcept
+        static void update(Body &body, float deltaTime) noexcept
         {
             if (!body.grounded)
             {
@@ -77,30 +78,35 @@ namespace Game
 
     struct BallisticPhysics
     {
-        void update(Body &body, float deltaTime) const noexcept { body.position += body.velocity * deltaTime; }
+        static void update(Body &body, float deltaTime) noexcept { body.position += body.velocity * deltaTime; }
     };
 
     // --- BEHAVIOUR POLICIES ---
 
     struct NoBehaviour
     {
-        void update(Body &, Sprite &, const AnimationSet &, float, UpdateContext &) const noexcept {}
+        void update(Body & /*body*/, Sprite & /*sprite*/, const AnimationSet & /*animations*/, float /*deltaTime*/,
+                    UpdateContext & /*ctx*/) const noexcept
+        {
+        }
     };
 
     struct PlayerBehaviour
     {
         PlayerData data{};
 
-        void update(Body &body, Sprite &sprite, const AnimationSet &, float deltaTime, UpdateContext &ctx)
+        void update(Body &body, Sprite &sprite, const AnimationSet & /*animations*/, float deltaTime,
+                    UpdateContext &ctx)
         {
-            const float moveDir = (ctx.input.right ? 1.0f : 0.0f) - (ctx.input.left ? 1.0f : 0.0f);
+            assert(ctx.input != nullptr && ctx.bulletSpawns != nullptr);
+            const float moveDir = (ctx.input->right ? 1.0f : 0.0f) - (ctx.input->left ? 1.0f : 0.0f);
 
             data.weaponTimer.step(deltaTime);
 
             const auto applyAction =
                     [&](TextureId tex, TextureId shootTex, AnimationIndex anim, AnimationIndex shootAnim)
             {
-                if (ctx.input.shoot)
+                if (ctx.input->shoot)
                 {
                     sprite.texture = shootTex;
                     sprite.currentAnimation = shootAnim;
@@ -111,7 +117,7 @@ namespace Game
 
                         const float facing = (body.direction.x != 0.0f) ? body.direction.x : 1.0f;
                         const glm::vec2 dir{facing, 0.0f};
-                        ctx.bulletSpawns.push_back(BulletSpawnRequest{
+                        ctx.bulletSpawns->push_back(BulletSpawnRequest{
                                 .position = body.position,
                                 .velocity = glm::vec2(body.velocity.x + (facing * BULLET_SPEED), 0.0f),
                                 .direction = dir,
@@ -246,15 +252,17 @@ namespace Game
 
         [[nodiscard]] bool isActive() const noexcept { return data.state != BulletState::inactive; }
 
-        void update(Body &body, Sprite &sprite, const AnimationSet &animations, float, UpdateContext &ctx) noexcept
+        void update(Body &body, Sprite &sprite, const AnimationSet &animations, float /*deltaTime*/,
+                    UpdateContext &ctx) noexcept
         {
             switch (data.state)
             {
                 case BulletState::moving:
                 {
-                    const float relX = body.position.x - ctx.viewport.x;
-                    const float relY = body.position.y - ctx.viewport.y;
-                    if (relX < 0.0f || relX > ctx.viewport.w || relY < 0.0f || relY > ctx.viewport.h)
+                    assert(ctx.viewport != nullptr);
+                    const float relX = body.position.x - ctx.viewport->x;
+                    const float relY = body.position.y - ctx.viewport->y;
+                    if (relX < 0.0f || relX > ctx.viewport->w || relY < 0.0f || relY > ctx.viewport->h)
                     {
                         data.state = BulletState::inactive;
                     }
