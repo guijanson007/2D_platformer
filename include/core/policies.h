@@ -34,6 +34,7 @@ namespace Game
     struct UpdateContext
     {
         const InputState &input;
+        glm::vec2 playerPosition{};
         std::vector<BulletSpawnRequest> &bulletSpawns;
     };
 
@@ -89,113 +90,95 @@ namespace Game
 
         void update(Body &body, Sprite &sprite, float deltaTime, UpdateContext &ctx)
         {
-            handleInput(body, ctx.input, deltaTime);
-            updateStateMachine(body, sprite, ctx.input.shoot);
-            handleShooting(body, deltaTime, ctx);
-        }
+            const float moveDir = (ctx.input.right ? 1.0f : 0.0f) - (ctx.input.left ? 1.0f : 0.0f);
 
-    private:
-        static void handleInput(Body &body, const InputState &input, float deltaTime) noexcept
-        {
-            float moveDir = 0.0f;
-            if (input.left)
+            data.weaponTimer.step(deltaTime);
+
+            const auto applyAction =
+                    [&](TextureId tex, TextureId shootTex, AnimationIndex anim, AnimationIndex shootAnim)
             {
-                moveDir -= 1.0f;
-            }
-            if (input.right)
+                if (ctx.input.shoot)
+                {
+                    sprite.texture = shootTex;
+                    sprite.currentAnimation = shootAnim;
+
+                    if (data.weaponTimer.isTimeout())
+                    {
+                        data.weaponTimer.reset();
+
+                        const float facing = (body.direction.x != 0.0f) ? body.direction.x : 1.0f;
+                        const glm::vec2 dir{facing, 0.0f};
+                        ctx.bulletSpawns.push_back(BulletSpawnRequest{
+                                .position = body.position,
+                                .velocity = glm::vec2(body.velocity.x + (facing * BULLET_SPEED), 0.0f),
+                                .direction = dir,
+                        });
+                    }
+                }
+                else
+                {
+                    sprite.texture = tex;
+                    sprite.currentAnimation = anim;
+                }
+            };
+
+            switch (data.state)
             {
-                moveDir += 1.0f;
+                case PlayerState::idle:
+                {
+                    if (moveDir != 0.0f)
+                    {
+                        data.state = PlayerState::running;
+                    }
+                    else if (body.velocity.x != 0.0f)
+                    {
+                        const float factor = body.velocity.x > 0.0f ? -1.5f : 1.5f;
+                        const float amount = factor * PLAYER_ACCEL * deltaTime;
+                        if (std::abs(body.velocity.x) < std::abs(amount))
+                        {
+                            body.velocity.x = 0.0f;
+                        }
+                        else
+                        {
+                            body.velocity.x += amount;
+                        }
+                    }
+                    applyAction(TextureId::PlayerIdle, TextureId::PlayerShoot, AnimationIndex::PlayerIdle,
+                                AnimationIndex::PlayerShoot);
+                    break;
+                }
+                case PlayerState::running:
+                {
+                    if (moveDir == 0.0f)
+                    {
+                        data.state = PlayerState::idle;
+                    }
+
+                    if (body.velocity.x * body.direction.x < 0.0f && body.grounded)
+                    {
+                        applyAction(TextureId::PlayerSlide, TextureId::PlayerSlideShoot, AnimationIndex::PlayerSlide,
+                                    AnimationIndex::PlayerSlideShoot);
+                    }
+                    else
+                    {
+                        applyAction(TextureId::PlayerRun, TextureId::PlayerRunShoot, AnimationIndex::PlayerRun,
+                                    AnimationIndex::PlayerRun);
+                    }
+                    break;
+                }
+                case PlayerState::jumping:
+                {
+                    applyAction(TextureId::PlayerRun, TextureId::PlayerRunShoot, AnimationIndex::PlayerRun,
+                                AnimationIndex::PlayerRun);
+                    break;
+                }
             }
 
             if (moveDir != 0.0f)
             {
                 body.direction.x = moveDir;
-                body.acceleration.x = moveDir * PLAYER_ACCEL;
             }
-            else
-            {
-                body.acceleration.x = 0.0f;
-                if (body.velocity.x != 0.0f)
-                {
-                    const float decel = 1.5f * PLAYER_ACCEL * deltaTime;
-                    if (std::abs(body.velocity.x) <= decel)
-                    {
-                        body.velocity.x = 0.0f;
-                    }
-                    else
-                    {
-                        body.velocity.x -= std::copysign(decel, body.velocity.x);
-                    }
-                }
-            }
-
-            if (input.jump && body.grounded)
-            {
-                body.velocity.y = -PLAYER_JUMP_SPEED;
-                body.grounded = false;
-            }
-        }
-
-        void updateStateMachine(const Body &body, Sprite &sprite, bool shooting) noexcept
-        {
-            const bool hasInput = std::abs(body.acceleration.x) > 0.01f;
-
-            if (!body.grounded)
-            {
-                data.state = PlayerState::jumping;
-            }
-            else if (hasInput)
-            {
-                data.state = PlayerState::running;
-            }
-            else
-            {
-                data.state = PlayerState::idle;
-            }
-
-            switch (data.state)
-            {
-                case PlayerState::idle:
-                    sprite.texture = shooting ? TextureId::PlayerShoot : TextureId::PlayerIdle;
-                    sprite.currentAnimation = shooting ? AnimationIndex::PlayerShoot : AnimationIndex::PlayerIdle;
-                    break;
-                case PlayerState::running:
-                    if (body.velocity.x * body.direction.x < 0.0f && body.grounded)
-                    {
-                        sprite.texture = shooting ? TextureId::PlayerSlideShoot : TextureId::PlayerSlide;
-                        sprite.currentAnimation =
-                                shooting ? AnimationIndex::PlayerSlideShoot : AnimationIndex::PlayerSlide;
-                    }
-                    else
-                    {
-                        sprite.texture = shooting ? TextureId::PlayerRunShoot : TextureId::PlayerRun;
-                        sprite.currentAnimation = AnimationIndex::PlayerRun;
-                    }
-                    break;
-                case PlayerState::jumping:
-                    sprite.texture = shooting ? TextureId::PlayerRunShoot : TextureId::PlayerRun;
-                    sprite.currentAnimation = AnimationIndex::PlayerRun;
-                    break;
-            }
-        }
-
-        void handleShooting(const Body &body, float deltaTime, UpdateContext &ctx)
-        {
-            data.weaponTimer.step(deltaTime);
-
-            if (ctx.input.shoot && data.weaponTimer.isTimeout())
-            {
-                const float facing = (body.direction.x != 0.0f) ? body.direction.x : 1.0f;
-                const glm::vec2 dir{facing, 0.0f};
-
-                ctx.bulletSpawns.push_back(BulletSpawnRequest{
-                        .position = body.position,
-                        .velocity = dir * BULLET_SPEED,
-                        .direction = dir,
-                });
-
-                data.weaponTimer.reset();
-            }
+            body.acceleration.x = moveDir * PLAYER_ACCEL;
         }
     };
 
@@ -203,25 +186,42 @@ namespace Game
     {
         EnemyData data{};
 
-        void update(Body &, Sprite &sprite, float deltaTime, UpdateContext &)
+        void update(Body &body, Sprite &sprite, float deltaTime, UpdateContext &ctx)
         {
-            if (data.state == EnemyState::damaged)
+            switch (data.state)
             {
-                data.damagedTimer.step(deltaTime);
-                if (data.damagedTimer.isTimeout())
+                case EnemyState::shambling:
                 {
-                    if (data.healthPoints > 0)
+                    const glm::vec2 playerDir = ctx.playerPosition - body.position;
+                    if (glm::length(playerDir) < 100.0f)
+                    {
+                        const float dir = playerDir.x > 0.0f ? 1.0f : -1.0f;
+                        body.direction.x = dir;
+                        body.acceleration.x = dir * 30.0f;
+                    }
+                    else
+                    {
+                        body.acceleration.x = 0.0f;
+                        body.velocity.x = 0.0f;
+                    }
+                    break;
+                }
+                case EnemyState::damaged:
+                {
+                    body.acceleration.x = 0.0f;
+                    if (data.damagedTimer.step(deltaTime))
                     {
                         data.state = EnemyState::shambling;
                         sprite.texture = TextureId::Enemy;
                         sprite.currentAnimation = AnimationIndex::EnemyShambling;
                     }
-                    else
-                    {
-                        data.state = EnemyState::dead;
-                        sprite.texture = TextureId::EnemyDie;
-                        sprite.currentAnimation = AnimationIndex::EnemyDie;
-                    }
+                    break;
+                }
+                case EnemyState::dead:
+                {
+                    body.acceleration.x = 0.0f;
+                    body.velocity.x = 0.0f;
+                    break;
                 }
             }
         }

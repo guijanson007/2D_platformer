@@ -57,10 +57,7 @@ namespace Game
         void iterate(float deltaTime);
         void pollInput();
         void spawnBullet(const BulletSpawnRequest &req);
-        void resolveCollisions();
-
-        static void resolveStaticCollision(Body &dynamicBody, const Body &staticBody, const RectF &overlap);
-        void updateGrounded(Body &body) const;
+        void updateGrounded(Body &body, bool isPlayer = false);
 
         static void updateParallax(float xVelocity, float &scrollPos, float scrollFactor, float texWidth,
                                    float deltaTime);
@@ -72,5 +69,6 @@ namespace Game
         static void renderParallax(IRenderer &renderer, TextureId texture, float scrollPos, SizeF texSize);
 
         void handleEvent(const Event &event);
+        static void handleKeyInput(KeyInput key, bool keyDown, Player &player);
     };
 } // namespace Game
