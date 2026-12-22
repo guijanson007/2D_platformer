@@ -14,6 +14,9 @@ namespace Game
     class Entity
     {
     public:
+        using PhysicsType = Physics;
+        using BehaviourType = Behaviour;
+
         Body body{};
         Sprite sprite{};
         AnimationSet animations;

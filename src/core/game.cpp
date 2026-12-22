@@ -5,6 +5,7 @@
 #include <format>
 #include "core/collision.h"
 #include "core/components.h"
+#include "core/typeList.h"
 
 namespace Game
 {
@@ -155,116 +156,26 @@ namespace Game
     {
         pollInput();
         CollisionContext collisionCtx{.sounds = mPendingSounds};
-        Player &player = mGameState.player;
-        const glm::vec2 playerPosSnapshot = player.body.position;
-        UpdateContext ctx{.input = mInputState, .playerPosition = playerPosSnapshot, .bulletSpawns = mPendingBullets};
+        UpdateContext ctx{
+                .input = mInputState,
+                .playerPosition = mGameState.player.body.position,
+                .bulletSpawns = mPendingBullets,
+        };
 
-        // Update player, spawn any fired bullets, then collide player & update grounded
-        player.update(deltaTime, ctx);
-        ctx.playerPosition = player.body.position;
+        updateAll<Player>(deltaTime, ctx, collisionCtx);
+        ctx.playerPosition = mGameState.player.body.position;
+
+        // flush bullets
         for (const BulletSpawnRequest &req: mPendingBullets)
         {
             spawnBullet(req);
         }
         mPendingBullets.clear();
 
-        for (const Tile &tile: mGameState.tiles)
-        {
-            resolveCollision(player, tile, collisionCtx);
-        }
-        for (Enemy &enemy: mGameState.enemies)
-        {
-            resolveCollision(player, enemy, collisionCtx);
-        }
-        updateGrounded(player.body, true);
+        updateAll<Enemy>(deltaTime, ctx, collisionCtx);
+        updateAll<Bullet>(deltaTime, ctx, collisionCtx);
 
-        // Update and collide each enemy
-        for (size_t i = 0; i < mGameState.enemies.size(); ++i)
-        {
-            Enemy &enemy = mGameState.enemies[i];
-            enemy.update(deltaTime, ctx);
-
-            if (enemy.behaviour.data.state == EnemyState::dead)
-            {
-                const int animIdx = static_cast<int>(enemy.sprite.currentAnimation);
-                if (animIdx >= 0 && static_cast<size_t>(animIdx) < enemy.animations.size() &&
-                    enemy.animations[animIdx].isDone())
-                {
-                    enemy.sprite.currentAnimation = AnimationIndex::None;
-                    enemy.sprite.spriteFrame = 18;
-                }
-            }
-
-            for (const Tile &tile: mGameState.tiles)
-            {
-                resolveCollision(enemy, tile, collisionCtx);
-            }
-            resolveCollision(enemy, player, collisionCtx);
-            for (size_t j = 0; j < mGameState.enemies.size(); ++j)
-            {
-                if (i != j)
-                {
-                    resolveCollision(enemy, mGameState.enemies[j], collisionCtx);
-                }
-            }
-            updateGrounded(enemy.body);
-        }
-
-        // Update and collide active bullets
-        for (Bullet &bullet: mGameState.bullets)
-        {
-            if (bullet.behaviour.data.state == BulletState::inactive)
-            {
-                continue;
-            }
-
-            if (bullet.behaviour.data.state == BulletState::moving)
-            {
-                const float relX = bullet.body.position.x - mGameState.mapViewPort.x;
-                const float relY = bullet.body.position.y - mGameState.mapViewPort.y;
-                if (relX < 0.0f || relX > mGameState.mapViewPort.w || relY < 0.0f || relY > mGameState.mapViewPort.h)
-                {
-                    bullet.behaviour.data.state = BulletState::inactive;
-                    continue;
-                }
-            }
-
-            bullet.update(deltaTime, ctx);
-
-            if (bullet.behaviour.data.state == BulletState::colliding)
-            {
-                const int animIdx = static_cast<int>(bullet.sprite.currentAnimation);
-                if (animIdx >= 0 && static_cast<size_t>(animIdx) < bullet.animations.size() &&
-                    bullet.animations[animIdx].isDone())
-                {
-                    bullet.behaviour.data.state = BulletState::inactive;
-                }
-            }
-
-            if (bullet.behaviour.data.state == BulletState::moving)
-            {
-                for (const Tile &tile: mGameState.tiles)
-                {
-                    resolveCollision(bullet, tile, collisionCtx);
-                    if (bullet.behaviour.data.state != BulletState::moving)
-                    {
-                        break;
-                    }
-                }
-            }
-            if (bullet.behaviour.data.state == BulletState::moving)
-            {
-                for (Enemy &enemy: mGameState.enemies)
-                {
-                    resolveCollision(bullet, enemy, collisionCtx);
-                    if (bullet.behaviour.data.state != BulletState::moving)
-                    {
-                        break;
-                    }
-                }
-            }
-        }
-
+        // flush sounds
         for (SoundId sound: mPendingSounds)
         {
             mPlatform->audio().playSound(sound);
@@ -272,6 +183,7 @@ namespace Game
         mPendingSounds.clear();
 
         // Viewport and parallax
+        Player &player = mGameState.player;
         mGameState.mapViewPort.x = player.body.position.x + (SPRITE_SIZE / 2.0f) - (mGameState.mapViewPort.w / 2.0f);
         updateParallax(player.body.velocity.x, mGameState.bg4Scroll, 0.075f, mBg4Size.w, deltaTime);
         updateParallax(player.body.velocity.x, mGameState.bg3Scroll, 0.150f, mBg3Size.w, deltaTime);
@@ -280,10 +192,11 @@ namespace Game
         render();
     }
 
-    void Game::updateGrounded(Body &body, bool isPlayer)
+    template<typename E>
+    void Game::updateGrounded(E &entity)
     {
-        const float feetY = body.position.y + body.collider.y + body.collider.h;
-        const RectF sensor(body.position.x + body.collider.x, feetY - 1.0f, body.collider.w, 2.0f);
+        const float feetY = entity.body.position.y + entity.body.collider.y + entity.body.collider.h;
+        const RectF sensor(entity.body.position.x + entity.body.collider.x, feetY - 1.0f, entity.body.collider.w, 2.0f);
         constexpr float GROUND_TOLERANCE = 1.0f;
 
         bool foundGround = false;
@@ -301,12 +214,15 @@ namespace Game
             }
         }
 
-        if (body.grounded != foundGround)
+        if (entity.body.grounded != foundGround)
         {
-            body.grounded = foundGround;
-            if (foundGround && isPlayer)
+            entity.body.grounded = foundGround;
+            if (foundGround)
             {
-                mGameState.player.behaviour.data.state = PlayerState::running;
+                if constexpr (requires { entity.behaviour.onLanded(); })
+                {
+                    entity.behaviour.onLanded();
+                }
             }
         }
     }
@@ -417,6 +333,102 @@ namespace Game
                                body.position.y + body.collider.y - mGameState.mapViewPort.y, body.collider.w,
                                body.collider.h};
             renderer.drawFilledRect(hitbox, Color{.r = 255, .g = 0, .b = 0, .a = 150});
+        }
+    }
+
+    template<class E>
+    void Game::collide(E &e, CollisionContext &cctx)
+    {
+        forEachType(CollidableTypes{},
+                    [&]<class T>()
+                    {
+                        if constexpr (CollisionPolicy<E, T>::enabled)
+                        {
+                            for (T &other: mGameState.getEntities<T>())
+                            {
+                                if constexpr (std::same_as<E, T>)
+                                {
+                                    if (&other == &e)
+                                        continue;
+                                } // Enemy vs itself
+                                resolveCollision(e, other, cctx);
+                            }
+                        }
+                    });
+    }
+
+    template<class E>
+    void Game::updateAll(float dt, UpdateContext &ctx, CollisionContext &cctx)
+    {
+        for (E &e: mGameState.getEntities<E>())
+        {
+            if constexpr (requires { e.behaviour.isActive(); })
+            {
+                if (!e.behaviour.isActive())
+                {
+                    continue;
+                }
+            }
+
+            if constexpr (std::same_as<E, Bullet>)
+            {
+                if (e.behaviour.data.state == BulletState::moving)
+                {
+                    const float relX = e.body.position.x - mGameState.mapViewPort.x;
+                    const float relY = e.body.position.y - mGameState.mapViewPort.y;
+                    if (relX < 0.0f || relX > mGameState.mapViewPort.w || relY < 0.0f ||
+                        relY > mGameState.mapViewPort.h)
+                    {
+                        e.behaviour.data.state = BulletState::inactive;
+                        continue;
+                    }
+                }
+            }
+
+            e.update(dt, ctx); // flash, anim, behaviour, physics
+
+            if constexpr (std::same_as<E, Enemy>)
+            {
+                if (e.behaviour.data.state == EnemyState::dead)
+                {
+                    const int animIdx = static_cast<int>(e.sprite.currentAnimation);
+                    if (animIdx >= 0 && static_cast<size_t>(animIdx) < e.animations.size() &&
+                        e.animations[animIdx].isDone())
+                    {
+                        e.sprite.currentAnimation = AnimationIndex::None;
+                        e.sprite.spriteFrame = 18;
+                    }
+                }
+            }
+            else if constexpr (std::same_as<E, Bullet>)
+            {
+                if (e.behaviour.data.state == BulletState::colliding)
+                {
+                    const int animIdx = static_cast<int>(e.sprite.currentAnimation);
+                    if (animIdx >= 0 && static_cast<size_t>(animIdx) < e.animations.size() &&
+                        e.animations[animIdx].isDone())
+                    {
+                        e.behaviour.data.state = BulletState::inactive;
+                    }
+                }
+            }
+
+            if constexpr (std::same_as<E, Bullet>)
+            {
+                if (e.behaviour.data.state == BulletState::moving)
+                {
+                    collide(e, cctx);
+                }
+            }
+            else
+            {
+                collide(e, cctx);
+            }
+
+            if constexpr (std::same_as<typename E::PhysicsType, GroundedPhysics>)
+            {
+                updateGrounded(e);
+            }
         }
     }
 } // namespace Game

@@ -14,6 +14,8 @@
 
 namespace Game
 {
+    struct CollisionContext;
+
     constexpr int TILE_SIZE = 32;
     constexpr int SPRITE_SIZE = 32;
     constexpr int SCREEN_WIDTH = 640;
@@ -57,7 +59,6 @@ namespace Game
         void iterate(float deltaTime);
         void pollInput();
         void spawnBullet(const BulletSpawnRequest &req);
-        void updateGrounded(Body &body, bool isPlayer = false);
 
         static void updateParallax(float xVelocity, float &scrollPos, float scrollFactor, float texWidth,
                                    float deltaTime);
@@ -67,8 +68,16 @@ namespace Game
                           float width, float height) const;
         void renderTiles(IRenderer &renderer, std::span<const Tile> tiles) const;
         static void renderParallax(IRenderer &renderer, TextureId texture, float scrollPos, SizeF texSize);
-
         void handleEvent(const Event &event);
         static void handleKeyInput(KeyInput key, bool keyDown, Player &player);
+
+        template<typename E>
+        void collide(E &e, CollisionContext &cctx);
+
+        template<typename E>
+        void updateGrounded(E &entity);
+
+        template<typename E>
+        void updateAll(float dt, UpdateContext &ctx, CollisionContext &cctx);
     };
 } // namespace Game
