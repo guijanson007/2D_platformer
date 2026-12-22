@@ -17,4 +17,5 @@ namespace Game
     }
 
     using CollidableTypes = TypeList<Tile, Player, Enemy>; // order matters for the golden test
+    using RenderableTypes = TypeList<Tile, Player, Enemy, Bullet>; // order matters for the golden test
 } // namespace Game

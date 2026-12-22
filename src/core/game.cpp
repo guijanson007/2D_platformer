@@ -255,29 +255,16 @@ namespace Game
 
         renderTiles(renderer, mGameState.backgroundTiles);
 
-        for (const Tile &tile: mGameState.tiles)
-        {
-            renderEntity(renderer, tile.body, tile.sprite, tile.animations, static_cast<float>(TILE_SIZE),
-                         static_cast<float>(TILE_SIZE));
-        }
-
-        renderEntity(renderer, mGameState.player.body, mGameState.player.sprite, mGameState.player.animations,
-                     static_cast<float>(TILE_SIZE), static_cast<float>(TILE_SIZE));
-
-        for (const Enemy &enemy: mGameState.enemies)
-        {
-            renderEntity(renderer, enemy.body, enemy.sprite, enemy.animations, static_cast<float>(TILE_SIZE),
-                         static_cast<float>(TILE_SIZE));
-        }
-
-        for (const Bullet &bullet: mGameState.bullets)
-        {
-            if (bullet.behaviour.data.state != BulletState::inactive)
-            {
-                renderEntity(renderer, bullet.body, bullet.sprite, bullet.animations, bullet.body.collider.w,
-                             bullet.body.collider.h);
-            }
-        }
+        // render all entities in the order specified by RenderableTypes
+        forEachType(RenderableTypes{},
+                    [&]<class T>
+                    {
+                        for (const T &entity: mGameState.getEntities<T>())
+                        {
+                            glm::vec2 size = drawSize(entity);
+                            renderEntity(renderer, entity.body, entity.sprite, entity.animations, size.x, size.y);
+                        }
+                    });
 
         renderTiles(renderer, mGameState.foregroundTiles);
 
@@ -296,6 +283,15 @@ namespace Game
     {
         const RectF dst{scrollPos, 30.0f, texSize.w * 2.0f, texSize.h};
         renderer.drawTiled(texture, dst);
+    }
+
+    template<typename E>
+    glm::vec2 Game::drawSize(const E &entity) const
+    {
+        if constexpr (std::same_as<E, Bullet>)
+            return {entity.body.collider.w, entity.body.collider.h};
+        else
+            return {static_cast<float>(TILE_SIZE), static_cast<float>(TILE_SIZE)};
     }
 
     void Game::renderTiles(IRenderer &renderer, std::span<const Tile> tiles) const
@@ -318,14 +314,15 @@ namespace Game
                                        : std::max(0, sprite.spriteFrame - 1);
         const float srcX = static_cast<float>(frameIndex) * width;
 
-        SpriteDrawParams params{.texture = sprite.texture,
-                                .src = RectF{srcX, 0.0f, width, height},
-                                .dst = RectF{body.position.x - mGameState.mapViewPort.x,
-                                             body.position.y - mGameState.mapViewPort.y, width, height},
-                                .flipX = (body.direction.x < 0.0f),
-                                .colorMod = sprite.shouldFlash
-                                                    ? std::optional<ColorMod>{ColorMod{.r = 2.5f, .g = 1.0f, .b = 1.0f}}
-                                                    : std::nullopt};
+        SpriteDrawParams params{
+                .texture = sprite.texture,
+                .src = RectF{srcX, 0.0f, width, height},
+                .dst = RectF{body.position.x - mGameState.mapViewPort.x, body.position.y - mGameState.mapViewPort.y,
+                             width, height},
+                .flipX = (body.direction.x < 0.0f),
+                .colorMod = sprite.shouldFlash ? std::optional<ColorMod>{ColorMod{.r = 2.5f, .g = 1.0f, .b = 1.0f}}
+                                               : std::nullopt,
+        };
         renderer.drawSprite(params);
 
         if (mGameState.debugMode)
