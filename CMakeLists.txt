@@ -19,6 +19,13 @@ set(SDLIMAGE_AVIF OFF CACHE BOOL "" FORCE)
 set(SDLIMAGE_JXL OFF CACHE BOOL "" FORCE)
 set(SDLIMAGE_WEBP OFF CACHE BOOL "" FORCE)
 
+# The SDL satellite libraries default to bundled codec sources on MSVC, but those submodules are not
+# downloaded (GIT_SUBMODULES "" below). The built-in PNG, WAV and MP3 decoders cover every asset in use.
+if (MSVC)
+    set(SDLIMAGE_VENDORED OFF CACHE BOOL "" FORCE)
+    set(SDLMIXER_VENDORED OFF CACHE BOOL "" FORCE)
+endif()
+
 include(FetchContent)
 
 # Disable dependency tests/examples to keep builds fast
@@ -29,19 +36,21 @@ set(GLM_TEST_ENABLE OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     SDL3
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-    GIT_TAG        main
+    GIT_TAG        release-3.4.22
 )
 
 FetchContent_Declare(
     SDL3_image
     GIT_REPOSITORY https://github.com/libsdl-org/SDL_image.git
-    GIT_TAG        main
+    GIT_TAG        release-3.4.10
+    GIT_SUBMODULES ""  # bundled codec sources, unused while *_VENDORED is OFF
 )
 
 FetchContent_Declare(
     SDL3_mixer
     GIT_REPOSITORY https://github.com/libsdl-org/SDL_mixer.git
-    GIT_TAG        main
+    GIT_TAG        release-3.2.6
+    GIT_SUBMODULES ""  # bundled codec sources, unused while *_VENDORED is OFF
 )
 
 FetchContent_Declare(
