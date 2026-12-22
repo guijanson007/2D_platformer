@@ -10,7 +10,7 @@ A 2D side-scrolling action platformer written in modern **C++20**, structured ar
    - Core gameplay, physics, collision detection, animation state, and map loading have **zero** dependencies on SDL3, `SDL3_image`, or `SDL3_mixer`.
    - Isolation is enforced by CMake: `game_core` builds as a standalone static library linking only `glm`, without SDL include paths or asset directory macros.
 2. **Clean Modern C++20 Design**
-   - Uses `std::variant` + `std::visit` for type-safe entity data and double-dispatch collision resolution.
+   - Uses policy-based entities (`Entity<Physics, Behaviour>`, constrained by C++20 concepts) stored in per-type containers, with compile-time double dispatch for collisions through `CollisionPolicy<A, B>` specialisations.
    - Uses strict RAII wrappers (`std::unique_ptr` with custom deleters and init/quit guards) for exception-safe initialization and deterministic shutdown order.
 3. **Swappable & Testable Subsystems**
    - Game logic communicates exclusively through abstract interfaces (`IPlatform`, `IRenderer`, `IAudio`), making it straightforward to add another backend or plug in a headless mock for automated tests.
@@ -29,7 +29,7 @@ flowchart TD
     subgraph Core["game_core (Static Library — No SDL)"]
         Game["Game::Game"]
         Map["Game::Map"]
-        State["GameState / GameObject / AnimationLibrary"]
+        State["GameState / Entities (policies) / AnimationLibrary"]
         Ifaces["Interfaces: IPlatform, IRenderer, IAudio"]
         Math["Pure Math & Types: RectF, Color, Event, Asset IDs"]
     end
@@ -60,12 +60,12 @@ flowchart TD
 
 - **Dependency Inversion & Composition Root:** [src/main.cpp](src/main.cpp) is the only file that knows about both `Game::Game` and `Backend::SDL::SDLPlatform`. It constructs the SDL platform and injects it as `Game::IPlatform&` into `Game`.
 - **Subsystem Facade (`IPlatform`, `IRenderer`, `IAudio`):** Defined in [include/core/platform.h](include/core/platform.h). Assets are referenced exclusively via strongly-typed enum IDs (`TextureId`, `SoundId`, `MusicId`) rather than raw `SDL_Texture*` or `MIX_Audio*` pointers.
-- **Stateless Renderer & One-Way Data Flow:** The renderer knows nothing about `GameObject` or `GameState`. It accepts plain draw descriptors (`SpriteDrawParams` with `src`/`dst` rects, horizontal flip, and optional `ColorMod` tint). All simulation state—including animation stepping, hit-flash timers, and parallax scrolling—is updated inside `Game::update()`.
+- **Stateless Renderer & One-Way Data Flow:** The renderer knows nothing about entities or `GameState`. It accepts plain draw descriptors (`SpriteDrawParams` with `src`/`dst` rects, horizontal flip, and optional `ColorMod` tint). All simulation state—including animation stepping, hit-flash timers, and parallax scrolling—is updated inside `Game::iterate()` (through `Entity::update()` and its behaviour/physics policies).
 - **Pure Core Utilities:**
   - **Collision:** Pure floating-point AABB intersection via `RectF::intersect()` in [include/core/math.h](include/core/math.h).
   - **Timing:** `std::chrono::steady_clock` in `Game::start()`, clamped to a `0.05s` maximum step to prevent physics tunneling during stalls or window drags.
   - **Randomness:** `std::mt19937` for bullet spread variation.
-- **Variant-Based Entities & Double-Dispatch Collisions:** Each `GameObject` stores `ObjectData = std::variant<PlayerData, LevelData, EnemyData, BulletData>` ([include/core/gameObject.h](include/core/gameObject.h)). `Game::collisionResponse()` uses `std::visit` with an `overloaded` visitor to resolve `(Player, Level)`, `(Player, Enemy)`, `(Bullet, Level)`, `(Bullet, Enemy)`, and `(Enemy, *)` interactions cleanly.
+- **Policy-Based Entities & Compile-Time Double Dispatch:** Each entity kind is a distinct type, `Entity<Physics, Behaviour>` ([include/core/entity.h](include/core/entity.h)), built from shared components (`Body`, `Sprite`, an `AnimationSet`) and policies checked by the `PhysicsPolicy` / `BehaviourPolicy` concepts ([include/core/policies.h](include/core/policies.h)): `Tile`, `Player`, `Enemy`, and `Bullet`. `GameState` keeps one container per kind (the player is a singleton), and `Game::updateAll<E>()` / `Game::collide<E>()` iterate them generically. Collisions are dispatched at compile time: `collide<E>()` walks `CollidableTypes` (`Tile, Player, Enemy`) and calls only the enabled `CollisionPolicy<A, B>` specialisations ([include/core/collision.h](include/core/collision.h)) — `(Player, Tile)`, `(Player, Enemy)`, `(Bullet, Tile)`, `(Bullet, Enemy)`, `(Enemy, Tile)`, `(Enemy, Player)`, and `(Enemy, Enemy)`.
 - **Deterministic RAII Lifecycle:** `SDLPlatform`, `SDLRenderer`, and `SDLAudio` declare RAII init guards and `std::unique_ptr` handles in strict member order so teardown always runs in reverse:
   1. `SDL_Texture` / `MIX_Track` / `MIX_Audio`
   2. `SDL_Renderer` / `MIX_Mixer`
@@ -89,14 +89,18 @@ simple_game/
 │   ├── core/                          # Platform-agnostic headers (game_core)
 │   │   ├── animation.h                # Animation timer & AnimationLibrary definitions
 │   │   ├── assetIds.h                 # TextureId, SoundId, MusicId enums
+│   │   ├── collision.h                # CollisionPolicy<A,B> table, overlap resolution, CollisionContext
+│   │   ├── components.h               # Body, Sprite, AnimationIndex, per-entity data & state enums
+│   │   ├── entity.h                   # Entity<Physics, Behaviour> template & Tile/Player/Enemy/Bullet
 │   │   ├── game.h                     # Game loop, simulation, physics, render orchestration
-│   │   ├── gameObject.h               # GameObject & std::variant ObjectData types
-│   │   ├── gameState.h                # World layers, tile lists, bullet pool, viewport
+│   │   ├── gameState.h                # Player, enemies, bullet pool, tile lists, getEntities<T>(), viewport
 │   │   ├── input.h                    # KeyInput, EventType, variant-backed Event
 │   │   ├── map.h                      # Tilemap grid & level population (Map::loadInto)
 │   │   ├── math.h                     # RectF (+ intersect), SizeF, Color, ColorMod
 │   │   ├── platform.h                 # IRenderer, IAudio, IPlatform abstract interfaces
-│   │   └── timer.h                    # Reusable countdown/interval timer
+│   │   ├── policies.h                 # Physics/behaviour policy concepts & implementations
+│   │   ├── timer.h                    # Reusable countdown/interval timer
+│   │   └── typeList.h                 # TypeList, forEachType, CollidableTypes, RenderableTypes
 │   └── backend/sdl/                   # SDL3 backend headers (simple_game only)
 │       ├── sdl_common.h               # SDL3 includes, RAII deleters, scancode/rect helpers
 │       ├── sdl_audio.h                # SDLAudio : IAudio (SDL3_mixer)
@@ -125,9 +129,9 @@ simple_game/
 1. **Initialize:** `main()` creates `SDLPlatform` (opens a 640×320 logical letterboxed window with VSync, loads textures and audio) and passes it to `Game`, which loads the map into `GameState`, caches sprite/background sizes, and starts looping background music.
 2. **Tick:** `Game::start()` computes `deltaTime` via `std::chrono::steady_clock` (clamped to `0.05s`) and calls `Game::tick(deltaTime)`, which drains `IPlatform::pollEvent()` (`Quit`, `WindowResized`, `KeyDown`, `KeyUp`) and then runs one update + render. Tests call `tick()` directly with a fixed step.
 3. **Update (`Game::iterate`):**
-   - Updates dynamic entities (player state machine, enemy shambling/damaged/dead states, active pooled bullets, gravity, velocity, AABB collisions, and grounded sensors) while skipping static level tiles and inactive bullets.
+   - Polls held keys into `InputState`, then updates entities in a fixed order: the player → bullets it fired this frame are spawned → each enemy → each active bullet. Every entity runs its behaviour (player state machine, enemy shambling/damaged/dead, bullet lifetime), its physics (gravity, acceleration, speed clamp, integration), its AABB collisions, and (for grounded entities) its ground sensor before the next entity moves. Static tiles are never updated and inactive bullets are skipped. Queued sounds are played afterwards.
    - Updates the camera viewport (`mapViewPort.x`) centered on the player and wraps parallax background layers bi-directionally.
-4. **Render (`Game::render`):** Clears the framebuffer and submits draw calls through `IRenderer` in back-to-front order: sky (`Bg1`) → parallax layers (`Bg4`–`Bg2`) → background tiles → level & character layers → active bullets → foreground tiles → optional debug hitboxes & status text → `present()`.
+4. **Render (`Game::render`):** Clears the framebuffer and submits draw calls through `IRenderer` in back-to-front order: sky (`Bg1`) → parallax layers (`Bg4`–`Bg2`) → background tiles → solid tiles → player → enemies → active bullets (the `RenderableTypes` order) → foreground tiles → optional debug hitboxes & status text → `present()`.
 
 ---
 
