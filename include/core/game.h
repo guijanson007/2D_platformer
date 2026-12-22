@@ -7,6 +7,7 @@
 #include "core/platform.h"
 #include "core/policies.h"
 
+#include <cstdint>
 #include <random>
 #include <span>
 #include <vector>
@@ -22,6 +23,8 @@ namespace Game
     {
     public:
         explicit Game(IPlatform &platform);
+        // Deterministic RNG seed, for tests and replays.
+        Game(IPlatform &platform, std::uint32_t seed);
         ~Game() = default;
 
         Game(const Game &) = delete;
@@ -30,6 +33,10 @@ namespace Game
         Game &operator=(Game &&) = delete;
 
         void start();
+        // One frame: drain pending events, then simulate and render deltaTime seconds.
+        void tick(float deltaTime);
+        [[nodiscard]] bool isRunning() const { return mRunning; }
+        [[nodiscard]] const GameState &state() const { return mGameState; }
 
     private:
         IPlatform *mPlatform;
