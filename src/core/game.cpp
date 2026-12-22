@@ -24,6 +24,9 @@ namespace Game
         mBg4Size = renderer.getTextureSize(TextureId::Bg4);
 
         mPlatform->audio().playMusic(MusicId::Main, true);
+
+        mPendingBullets.reserve(GameState::MAX_BULLETS);
+        mPendingSounds.reserve(GameState::MAX_BULLETS); // worst case: one sound per bullet
     }
 
     void Game::start()
