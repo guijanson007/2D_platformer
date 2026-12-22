@@ -26,6 +26,9 @@ namespace Game
     {
         TextureId texture{};
         AnimationIndex currentAnimation{};
+        int spriteFrame{};
+        Timer flashTimer{0.05f};
+        bool shouldFlash{};
     };
 
     enum class PlayerState : std::uint8_t
