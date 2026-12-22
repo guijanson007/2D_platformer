@@ -79,5 +79,8 @@ namespace Game
 
         template<typename E>
         void updateAll(float dt, UpdateContext &ctx, CollisionContext &cctx);
+
+        template<typename E>
+        glm::vec2 drawSize(const E &entity) const;
     };
 } // namespace Game
