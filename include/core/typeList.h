@@ -1,0 +1,20 @@
+#pragma once
+
+#include "core/entity.h"
+
+namespace Game
+{
+    template<class... Ts>
+    struct TypeList
+    {
+    };
+
+    // Calls f.template operator()<T>() for each T, in order.
+    template<class... Ts, class F>
+    constexpr void forEachType(TypeList<Ts...>, F &&f)
+    {
+        (f.template operator()<Ts>(), ...);
+    }
+
+    using CollidableTypes = TypeList<Tile, Player, Enemy>; // order matters for the golden test
+} // namespace Game
