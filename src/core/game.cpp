@@ -9,7 +9,10 @@
 
 namespace Game
 {
-    Game::Game(IPlatform &platform) : mPlatform(&platform), mMap(SCREEN_HEIGHT, TILE_SIZE), mRng(std::random_device{}())
+    Game::Game(IPlatform &platform) : Game(platform, std::random_device{}()) {}
+
+    Game::Game(IPlatform &platform, std::uint32_t seed)
+        : mPlatform(&platform), mMap(SCREEN_HEIGHT, TILE_SIZE), mRng(seed)
     {
         mGameState.initializeViewPort(static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT));
         mMap.loadInto(mGameState, mAnimations);
@@ -39,23 +42,25 @@ namespace Game
 
         while (mRunning)
         {
-            Event event;
-            while ((event = mPlatform->pollEvent()).type != EventType::NoEvent)
-            {
-                handleEvent(event);
-            }
-
-            if (!mRunning)
-            {
-                break;
-            }
-
             constexpr float MAX_DELTA_TIME = 0.05f;
             const auto current = Clock::now();
             const float rawDeltaTime = std::chrono::duration<float>(current - previous).count();
-            const float deltaTime = std::min(rawDeltaTime, MAX_DELTA_TIME);
             previous = current;
 
+            tick(std::min(rawDeltaTime, MAX_DELTA_TIME));
+        }
+    }
+
+    void Game::tick(float deltaTime)
+    {
+        Event event;
+        while ((event = mPlatform->pollEvent()).type != EventType::NoEvent)
+        {
+            handleEvent(event);
+        }
+
+        if (mRunning)
+        {
             iterate(deltaTime);
         }
     }

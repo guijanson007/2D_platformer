@@ -24,10 +24,10 @@ if ! command -v "$clang_format" >/dev/null 2>&1; then
 fi
 
 cd "$repo_root"
-mapfile -d '' files < <(find include src -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.cpp' \) -print0 | sort -z)
+mapfile -d '' files < <(find include src tests -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.cpp' \) -print0 | sort -z)
 
 if [[ ${#files[@]} -eq 0 ]]; then
-    echo "error: no C++ files found under include/ or src/" >&2
+    echo "error: no C++ files found under include/, src/ or tests/" >&2
     exit 2
 fi
 
