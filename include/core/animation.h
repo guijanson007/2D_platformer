@@ -57,13 +57,13 @@ namespace Game
 
         Animation &operator[](size_t index)
         {
-            assert(index <= count);
+            assert(index < count);
             return animations[index];
         }
 
         const Animation &operator[](size_t index) const
         {
-            assert(index <= count);
+            assert(index < count);
             return animations[index];
         }
     };

@@ -1,7 +1,6 @@
 #include "core/map.h"
 
 #include <cassert>
-#include <utility>
 
 namespace Game
 {
@@ -84,7 +83,7 @@ namespace Game
                             enemy.animations = anims.enemyAnims;
                             enemy.body.collider = RectF(10.0f, 4.0f, 12.0f, 28.0f);
                             enemy.body.maxSpeedX = 15.0f;
-                            gs.enemies.push_back(std::move(enemy));
+                            gs.enemies.push_back(enemy);
                             break;
                         }
                         case 4: // Player
@@ -95,7 +94,7 @@ namespace Game
                             player.body.acceleration = glm::vec2(300.0f, 0.0f);
                             player.body.maxSpeedX = 100.0f;
                             player.body.collider = RectF(11.0f, 6.0f, 10.0f, 26.0f);
-                            gs.player = std::move(player);
+                            gs.player = player;
                             playerSpawned = true;
                             break;
                         }
