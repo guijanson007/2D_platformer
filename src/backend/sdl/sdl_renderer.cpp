@@ -1,5 +1,6 @@
 #include "backend/sdl/sdl_renderer.h"
 
+#include <array>
 #include <format>
 #include <stdexcept>
 #include <string>
@@ -149,9 +150,12 @@ namespace Backend::SDL
 
     void SDLRenderer::drawDebugText(float x, float y, std::string_view text, Game::Color color)
     {
-        const std::string nullTerminated(text);
+        // SDL needs a null-terminated string: copy into a stack buffer, truncating if necessary, to avoid allocating.
+        std::array<char, 256> buffer{};
+        text.copy(buffer.data(), buffer.size() - 1);
+
         SDL_SetRenderDrawColor(mRenderer.get(), color.r, color.g, color.b, color.a);
-        SDL_RenderDebugText(mRenderer.get(), x, y, nullTerminated.c_str());
+        SDL_RenderDebugText(mRenderer.get(), x, y, buffer.data());
     }
 
     Game::SizeF SDLRenderer::getTextureSize(Game::TextureId texture) const
