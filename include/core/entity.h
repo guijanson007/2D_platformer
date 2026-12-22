@@ -4,12 +4,8 @@
 #include "core/components.h"
 #include "core/policies.h"
 
-#include <vector>
-
 namespace Game
 {
-    using AnimationSet = std::vector<Animation>;
-
     template<PhysicsPolicy Physics, BehaviourPolicy Behaviour>
     class Entity
     {
@@ -36,7 +32,7 @@ namespace Game
                 animations[animIdx].step(deltaTime);
             }
 
-            behaviour.update(body, sprite, deltaTime, ctx);
+            behaviour.update(body, sprite, animations, deltaTime, ctx);
             physics.update(body, deltaTime);
         }
     };

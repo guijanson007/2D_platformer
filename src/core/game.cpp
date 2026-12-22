@@ -159,6 +159,7 @@ namespace Game
         UpdateContext ctx{
                 .input = mInputState,
                 .playerPosition = mGameState.player.body.position,
+                .viewport = mGameState.mapViewPort,
                 .bulletSpawns = mPendingBullets,
         };
 
@@ -370,60 +371,8 @@ namespace Game
                 }
             }
 
-            if constexpr (std::same_as<E, Bullet>)
-            {
-                if (e.behaviour.data.state == BulletState::moving)
-                {
-                    const float relX = e.body.position.x - mGameState.mapViewPort.x;
-                    const float relY = e.body.position.y - mGameState.mapViewPort.y;
-                    if (relX < 0.0f || relX > mGameState.mapViewPort.w || relY < 0.0f ||
-                        relY > mGameState.mapViewPort.h)
-                    {
-                        e.behaviour.data.state = BulletState::inactive;
-                        continue;
-                    }
-                }
-            }
-
             e.update(dt, ctx); // flash, anim, behaviour, physics
-
-            if constexpr (std::same_as<E, Enemy>)
-            {
-                if (e.behaviour.data.state == EnemyState::dead)
-                {
-                    const int animIdx = static_cast<int>(e.sprite.currentAnimation);
-                    if (animIdx >= 0 && static_cast<size_t>(animIdx) < e.animations.size() &&
-                        e.animations[animIdx].isDone())
-                    {
-                        e.sprite.currentAnimation = AnimationIndex::None;
-                        e.sprite.spriteFrame = 18;
-                    }
-                }
-            }
-            else if constexpr (std::same_as<E, Bullet>)
-            {
-                if (e.behaviour.data.state == BulletState::colliding)
-                {
-                    const int animIdx = static_cast<int>(e.sprite.currentAnimation);
-                    if (animIdx >= 0 && static_cast<size_t>(animIdx) < e.animations.size() &&
-                        e.animations[animIdx].isDone())
-                    {
-                        e.behaviour.data.state = BulletState::inactive;
-                    }
-                }
-            }
-
-            if constexpr (std::same_as<E, Bullet>)
-            {
-                if (e.behaviour.data.state == BulletState::moving)
-                {
-                    collide(e, cctx);
-                }
-            }
-            else
-            {
-                collide(e, cctx);
-            }
+            collide(e, cctx);
 
             if constexpr (std::same_as<typename E::PhysicsType, GroundedPhysics>)
             {
