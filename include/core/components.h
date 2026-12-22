@@ -85,4 +85,4 @@ namespace Game
     {
         BulletState state = BulletState::moving;
     };
-}; // namespace Game
+} // namespace Game
