@@ -3,7 +3,8 @@
 # Jobs:
 #   format               clang-format-18 check across all headers and sources (scripts/check_format.sh).
 #   build (gcc, clang)   Debug build of game_core (verifying SDL decoupling) and simple_game with
-#                        SIMPLE_GAME_WERROR=ON so any warning in project code fails CI.
+#                        SIMPLE_GAME_WERROR=ON so any warning in project code fails CI, then
+#                        builds and runs the game_core_tests unit tests with ctest.
 #   tidy                 clang-tidy-18 over every project TU (scripts/run_clang_tidy.sh); any
 #                        finding fails the job. Local clang-tidy 22 is a superset: run it before pushing.
 name: CI
@@ -92,6 +93,11 @@ jobs:
 
       - name: Build simple_game
         run: cmake --build build --target simple_game --parallel
+
+      - name: Build and run game_core tests
+        run: |
+          cmake --build build --target game_core_tests --parallel
+          ctest --test-dir build --output-on-failure
 
   tidy:
     name: clang-tidy
