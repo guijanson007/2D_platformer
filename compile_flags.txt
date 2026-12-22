@@ -1,0 +1,11 @@
+-std=c++20
+-xc++
+-Iinclude
+-Ibuild/_deps/glm-src
+-Ibuild/_deps/sdl3-build/include-revision
+-Ibuild/_deps/sdl3-src/include
+-Ibuild/_deps/sdl3_image-src/include
+-Ibuild/_deps/sdl3_mixer-src/include
+-DDATA_PATH="data/"
+-Wall
+-Wextra

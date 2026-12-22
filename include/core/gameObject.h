@@ -21,50 +21,6 @@ namespace Game
     template<class... Ts>
     overloaded(Ts...) -> overloaded<Ts...>;
 
-    enum class PlayerState : std::uint8_t
-    {
-        idle,
-        running,
-        jumping
-    };
-
-    enum class BulletState : std::uint8_t
-    {
-        moving,
-        colliding,
-        inactive
-    };
-
-    enum class EnemyState : std::uint8_t
-    {
-        shambling,
-        damaged,
-        dead
-    };
-
-    struct PlayerData
-    {
-        PlayerState state = PlayerState::idle;
-        Timer weaponTimer{0.1f};
-    };
-
-    struct LevelData
-    {
-    };
-
-    struct EnemyData
-    {
-        EnemyState state = EnemyState::shambling;
-        Timer damagedTimer{0.5f};
-        int healthPoints = 100;
-    };
-
-    struct BulletData
-    {
-        BulletState state = BulletState::moving;
-    };
-
-    using ObjectData = std::variant<PlayerData, LevelData, EnemyData, BulletData>;
 
     struct GameObject
     {
