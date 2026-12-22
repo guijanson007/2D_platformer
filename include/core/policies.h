@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/animation.h"
 #include "core/components.h"
 
 #include <algorithm>
@@ -35,6 +36,7 @@ namespace Game
     {
         const InputState &input;
         glm::vec2 playerPosition{};
+        const RectF &viewport;
         std::vector<BulletSpawnRequest> &bulletSpawns;
     };
 
@@ -46,8 +48,9 @@ namespace Game
     };
 
     template<typename T>
-    concept BehaviourPolicy = requires(T policy, Body &body, Sprite &sprite, float deltaTime, UpdateContext &ctx) {
-        { policy.update(body, sprite, deltaTime, ctx) } -> std::same_as<void>;
+    concept BehaviourPolicy = requires(T policy, Body &body, Sprite &sprite, const AnimationSet &animations,
+                                       float deltaTime, UpdateContext &ctx) {
+        { policy.update(body, sprite, animations, deltaTime, ctx) } -> std::same_as<void>;
     };
 
     // --- PHYSICS POLICIES ---
@@ -81,14 +84,14 @@ namespace Game
 
     struct NoBehaviour
     {
-        void update(Body &, Sprite &, float, UpdateContext &) const noexcept {}
+        void update(Body &, Sprite &, const AnimationSet &, float, UpdateContext &) const noexcept {}
     };
 
     struct PlayerBehaviour
     {
         PlayerData data{};
 
-        void update(Body &body, Sprite &sprite, float deltaTime, UpdateContext &ctx)
+        void update(Body &body, Sprite &sprite, const AnimationSet &, float deltaTime, UpdateContext &ctx)
         {
             const float moveDir = (ctx.input.right ? 1.0f : 0.0f) - (ctx.input.left ? 1.0f : 0.0f);
 
@@ -188,7 +191,7 @@ namespace Game
     {
         EnemyData data{};
 
-        void update(Body &body, Sprite &sprite, float deltaTime, UpdateContext &ctx)
+        void update(Body &body, Sprite &sprite, const AnimationSet &animations, float deltaTime, UpdateContext &ctx)
         {
             switch (data.state)
             {
@@ -223,6 +226,14 @@ namespace Game
                 {
                     body.acceleration.x = 0.0f;
                     body.velocity.x = 0.0f;
+
+                    const int animIdx = static_cast<int>(sprite.currentAnimation);
+                    if (animIdx >= 0 && static_cast<size_t>(animIdx) < animations.size() &&
+                        animations[animIdx].isDone())
+                    {
+                        sprite.currentAnimation = AnimationIndex::None;
+                        sprite.spriteFrame = 18;
+                    }
                     break;
                 }
             }
@@ -234,6 +245,34 @@ namespace Game
         BulletData data{};
 
         [[nodiscard]] bool isActive() const noexcept { return data.state != BulletState::inactive; }
-        void update(Body &, Sprite &, float, UpdateContext &) noexcept {}
+
+        void update(Body &body, Sprite &sprite, const AnimationSet &animations, float, UpdateContext &ctx) noexcept
+        {
+            switch (data.state)
+            {
+                case BulletState::moving:
+                {
+                    const float relX = body.position.x - ctx.viewport.x;
+                    const float relY = body.position.y - ctx.viewport.y;
+                    if (relX < 0.0f || relX > ctx.viewport.w || relY < 0.0f || relY > ctx.viewport.h)
+                    {
+                        data.state = BulletState::inactive;
+                    }
+                    break;
+                }
+                case BulletState::colliding:
+                {
+                    const int animIdx = static_cast<int>(sprite.currentAnimation);
+                    if (animIdx >= 0 && static_cast<size_t>(animIdx) < animations.size() &&
+                        animations[animIdx].isDone())
+                    {
+                        data.state = BulletState::inactive;
+                    }
+                    break;
+                }
+                case BulletState::inactive:
+                    break;
+            }
+        }
     };
 } // namespace Game
